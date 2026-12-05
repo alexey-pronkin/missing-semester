@@ -24,6 +24,8 @@ jobs:
             deps: pydantic
           - dir: math/examples
             deps: ""
+          - dir: machine-learning/examples/ml_checks
+            deps: numpy
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6

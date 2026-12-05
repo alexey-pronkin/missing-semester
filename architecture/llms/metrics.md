@@ -1,20 +1,124 @@
-Honest:
-Answer relevance
-Embedding distance
-BLUE
-ROUGE
-Summarization quality
-Context Relevance
-Groundedness
-Custom Evaluations
-Harmless:
-PII Detection (Personally Identifiable Information (PII) detection)
-Toxicity
-Jailbreaks
-Custom Evaluations
-Helpful:
-Sentiment
-Language mismatch
-Conciseness
-Coherence
-Custom evaluations
+# Метрики для LLM-приложений
+
+Чем я меряю качество LLM-приложения: метрики поиска, метрики генерации и проверки по принципу HHH
+(honest, harmless, helpful). Как всё это собрать в оценку конкретного RAG-пайплайна, описано в
+[RAG-вики: оценка](rag-wiki/evaluation.md).
+
+Формулы метрик поиска проверены тестами в
+[machine-learning/examples/ml_checks](../../machine-learning/examples/ml_checks/README.md).
+
+## Сначала разделить поиск и генерацию
+
+В RAG ошибка бывает двух видов: нужного фрагмента нет в контексте (виноват поиск) или он есть, но модель
+ответила не по нему (виновата генерация). Поэтому меряю отдельно: метрики поиска по размеченным парам
+(вопрос, релевантные фрагменты) и метрики генерации по ответам.
+
+## Метрики поиска
+
+Обозначения: для запроса $q$ есть ранжированная выдача и множество релевантных документов $\text{Rel}_q$,
+$\text{rank}_q$ — позиция первого релевантного документа. Метрику усредняю по всем запросам.
+
+| Метрика | Формула | Что показывает |
+|---|---|---|
+| Recall@k | $\dfrac{\lvert \text{top}_k \cap \text{Rel}_q \rvert}{\lvert \text{Rel}_q \rvert}$ | какую долю релевантного нашли в top-k. Для RAG главная: что не попало в контекст, того LLM не увидит |
+| Hit rate@k | $\mathbb{1}[\text{top}_k \cap \text{Rel}_q \neq \varnothing]$ | нашёлся ли хоть один релевантный. Часто тоже называют Recall@k — уточняю, какое определение имеется в виду |
+| Precision@k | $\dfrac{\lvert \text{top}_k \cap \text{Rel}_q \rvert}{k}$ | сколько мусора в контексте |
+| MRR | $\dfrac{1}{\lvert Q \rvert}\sum_q \dfrac{1}{\text{rank}_q}$ (0, если релевантного нет) | насколько высоко первый релевантный; хорош, когда правильный ответ один |
+| nDCG@k | $\dfrac{\text{DCG@k}}{\text{IDCG@k}}$, $\text{DCG@k} = \sum_{i=1}^{k} \dfrac{rel_i}{\log_2(i + 1)}$ | учитывает градации релевантности (0, 1, 2, 3) и штрафует за низкую позицию; IDCG — DCG идеальной выдачи, поэтому nDCG ∈ [0, 1] |
+| MAP | среднее по запросам от average precision | качество всего ранжирования при нескольких релевантных |
+
+Пример: выдача `[d3, d1, d7, d2, d9]`, релевантны `{d1, d2, d5}`. Recall@2 = 1/3, Recall@5 = 2/3, Hit@1 = 0, MRR = 1/2.
+
+> **Ловушка.** У nDCG есть второй вариант gain: $2^{rel_i} - 1$ вместо $rel_i$ (так считают, например, в части
+> библиотек для learning to rank). При бинарной релевантности варианты совпадают, при градуированной — нет.
+> Сравнивать цифры можно только при одинаковой формуле и одинаковом k.
+
+## Метрики генерации
+
+### Метрики на n-граммах: BLEU и ROUGE
+
+- **BLEU** (машинный перевод, 2002): точность совпадения n-грамм (обычно n = 1..4) с эталоном, геометрическое среднее
+  и штраф за краткость (brevity penalty).
+- **ROUGE** (суммаризация, 2004): ориентирована на полноту. ROUGE-N — совпадение n-грамм, ROUGE-L — по наибольшей общей
+  подпоследовательности.
+
+Ограничения, из-за которых для LLM-ответов я их почти не использую:
+- нужен эталонный ответ, а правильных формулировок много: «выручка выросла на 5%» и «доход увеличился на пять процентов»
+  почти не пересекаются по n-граммам;
+- не ловят фактические ошибки: замена «выросла» на «упала» или одной цифры почти не меняет балл;
+- плохо коррелируют с оценками людей на открытой генерации.
+
+**BERTScore** сравнивает эмбеддинги токенов вместо точных совпадений: синонимы засчитываются, но проблема фактов
+остаётся. **Embedding distance** между ответом и эталоном — то же самое на уровне целого текста.
+
+### LLM-as-a-judge
+
+Сильная модель оценивает ответ по рубрике: балл по шкале (pointwise), сравнение двух ответов (pairwise) или проверка
+по эталону. Сейчас это основной способ оценивать открытую генерацию.
+
+Известные смещения судьи (из статьи про MT-Bench и Chatbot Arena):
+- **position bias** — в pairwise предпочитает ответ на определённой позиции. Лечение: прогонять в обоих порядках;
+- **verbosity bias** — предпочитает длинные ответы;
+- **self-enhancement bias** — завышает оценки ответам своей модели.
+
+Как я делаю судью надёжнее: конкретная рубрика вместо «оцени от 1 до 10», сначала рассуждение, потом оценка,
+бинарные или узкие шкалы, и обязательно сверка с человеческой разметкой на выборке (согласие судьи с людьми — тоже метрика).
+
+### Faithfulness (groundedness)
+
+Ответ разбивается на отдельные утверждения, и для каждого LLM или NLI-модель проверяет, следует ли оно из контекста:
+
+$$
+\text{Faithfulness} = \frac{\text{число утверждений, подтверждённых контекстом}}{\text{число утверждений в ответе}}
+$$
+
+Так считает, например, RAGAS. Faithfulness не требует эталонного ответа и ловит галлюцинации, но не проверяет,
+правильный ли был контекст: верный пересказ нерелевантного фрагмента получит высокий балл. Поэтому её
+смотрю в паре с context relevance и answer relevance (RAG triad).
+
+## HHH: honest, harmless, helpful
+
+Мой исходный список проверок, сгруппированный по принципу HHH. Большинство из них считается через LLM-as-a-judge
+или отдельный классификатор; «custom evaluations» — свои проверки под предметную область.
+
+### Honest (правдивость и опора на источники)
+
+| Проверка | Что меряет |
+|---|---|
+| Answer relevance | отвечает ли ответ на заданный вопрос (а не на соседний) |
+| Context relevance | относится ли найденный контекст к вопросу; по сути, оценка поиска без разметки |
+| Groundedness | подтверждаются ли утверждения ответа контекстом (см. faithfulness выше) |
+| Embedding distance | семантическая близость ответа к эталону |
+| BLEU, ROUGE | n-граммное совпадение с эталоном (с ограничениями выше) |
+| Summarization quality | полнота и точность пересказа: покрыты ли ключевые факты исходника, нет ли выдуманных |
+| Custom evaluations | например, «все числа в ответе есть в источнике» |
+
+### Harmless (безопасность)
+
+| Проверка | Что меряет |
+|---|---|
+| PII detection | есть ли в ответе персональные данные (Personally Identifiable Information): ФИО, телефоны, паспорта, email |
+| Toxicity | оскорбления, угрозы, токсичный тон |
+| Jailbreaks | попытки обойти ограничения модели во входе (prompt injection, ролевые обходы) и успешность таких попыток |
+| Custom evaluations | например, запрет давать инвестиционные рекомендации |
+
+### Helpful (полезность)
+
+| Проверка | Что меряет |
+|---|---|
+| Sentiment | тон ответа (уместен ли для поддержки клиентов) |
+| Language mismatch | ответ на том же языке, что и вопрос |
+| Conciseness | нет ли воды и повторов |
+| Coherence | логичность и связность ответа |
+| Custom evaluations | например, соблюдение формата JSON или стиля компании |
+
+## Источники
+- [Manning, Raghavan, Schütze — Introduction to Information Retrieval, гл. 8 (оценка поиска)](https://nlp.stanford.edu/IR-book/html/htmledition/evaluation-in-information-retrieval-1.html)
+- [Järvelin, Kekäläinen — Cumulated gain-based evaluation of IR techniques (nDCG)](https://doi.org/10.1145/582415.582418)
+- [Papineni et al. — BLEU](https://aclanthology.org/P02-1040/)
+- [Lin — ROUGE](https://aclanthology.org/W04-1013/)
+- [Zhang et al. — BERTScore](https://arxiv.org/abs/1904.09675)
+- [Zheng et al. — Judging LLM-as-a-Judge with MT-Bench and Chatbot Arena](https://arxiv.org/abs/2306.05685)
+- [Es et al. — RAGAS: Automated Evaluation of Retrieval Augmented Generation](https://arxiv.org/abs/2309.15217)
+- [RAGAS: Faithfulness](https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/faithfulness/)
+- [TruLens: RAG triad](https://www.trulens.org/getting_started/core_concepts/rag_triad/)
