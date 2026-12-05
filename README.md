@@ -1,12 +1,17 @@
 # missing-semester
 
-Learning technologies in CS what I haven't learned during my master education.
+[![examples](https://github.com/alexey-pronkin/missing-semester/actions/workflows/examples.yml/badge.svg)](https://github.com/alexey-pronkin/missing-semester/actions/workflows/examples.yml)
 
-Main idea for this repo - make perfomance testing of my knowlege on modern hardware, so I aim to make not only unit tests for algorithms or programs, but also perfomance tests on different approaches to do the same things.
+Моя открытая база знаний по CS: то, чего не было в магистратуре, и то, что пришлось разбирать на работе.
 
-Also this is my open knowledge base in CS. Work in progress...
+Главный принцип: знание должно проверяться. Поэтому рядом с заметками лежит код, который запускается в CI,
+а в разделе алгоритмов к тестам на корректность добавлены замеры производительности разных подходов к одной задаче.
 
-## Knowledge map
+> Часть заметок собрана из разговоров с LLM, а затем проверена: код запущен, факты сверены с документацией.
+> То, что проверить не удалось, помечено `⚠️ не проверено`. Нашли ошибку — откройте issue или PR.
+> Формат заметок описан в [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Карта знаний
 
 | Раздел | Что внутри |
 |---|---|
