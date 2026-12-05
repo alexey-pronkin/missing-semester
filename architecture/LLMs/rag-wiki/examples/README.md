@@ -4,8 +4,8 @@
 
 | Файл | Что показывает | Страница |
 |---|---|---|
-| `rrf.py` | BM25 на чистом Python + «dense»-ранжирование + Reciprocal Rank Fusion | [[hybrid-search]] |
-| `pageindex_sgr.py` | дерево документа как в PageIndex, SGR-шаги (Pydantic), оркестратор, проверка цитат и баланса в Python | [[vectorless-rag-pageindex]], [[schema-guided-reasoning]] |
+| `rrf.py` | BM25 на чистом Python + «dense»-ранжирование + Reciprocal Rank Fusion | [hybrid-search](../hybrid-search.md) |
+| `pageindex_sgr.py` | дерево документа как в PageIndex, SGR-шаги (Pydantic), оркестратор, проверка цитат и баланса в Python | [vectorless-rag-pageindex](../vectorless-rag-pageindex.md), [schema-guided-reasoning](../schema-guided-reasoning.md) |
 | `test_examples.py` | тесты = документация поведения | — |
 
 ```bash
