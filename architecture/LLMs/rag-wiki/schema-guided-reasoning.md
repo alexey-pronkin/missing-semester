@@ -1,0 +1,80 @@
+---
+title: Schema-Guided Reasoning (SGR)
+type: technique
+tags: [structured-output, agents, pydantic]
+sources:
+  - https://abdullin.com/schema-guided-reasoning/
+updated: 2026-12-05
+---
+
+# Schema-Guided Reasoning (SGR)
+
+**TL;DR.** Развитие structured output: JSON-схемой ограничивается не только финальный ответ,
+но и **промежуточные шаги рассуждения и решения**. Модель возвращает не свободный текст,
+а объект «что я выяснил и что делать дальше»; оркестратор исполняет действие и возвращает результат.
+Код: [examples/pageindex_sgr.py](examples/pageindex_sgr.py).
+
+## Пример схемы шага
+
+```python
+class Evidence(BaseModel):
+    metric: str
+    value: Decimal
+    unit: Literal["USD", "RUB"]
+    scale: Literal[1, 1_000, 1_000_000, 1_000_000_000]
+    page: int
+    quote: str                      # дословная цитата — проверяется кодом
+
+
+class SGRStep(BaseModel):
+    target_metrics: list[str]       # что ещё ищем
+    reasoning: str                  # коротко, зачем шаг
+    selected_nodes: list[str] = []
+    pages_to_read: list[int] = []
+    evidence: list[Evidence] = []
+    next_action: Literal["select_nodes", "read_pages", "extract", "finish"]
+```
+
+## Цикл оркестратора
+
+```text
+state → LLM.step(state) → SGRStep (валидируется Pydantic)
+        match next_action:
+          select_nodes → запомнить узлы
+          read_pages   → отдать текст страниц
+          extract      → принять evidence, только если цитата реально есть на странице
+          finish       → выход
+```
+
+## Зачем
+
+| Свободный CoT | SGR |
+|---|---|
+| Рассуждение — текст, парсить регулярками | Рассуждение — типизированный объект |
+| Модель может «перепрыгнуть» шаги | Порядок шагов задаёт схема (поля идут в нужном порядке) |
+| Сложно тестировать | Каждый шаг валидируется и логируется ([[observability]]) |
+| Сложно на слабых/локальных моделях | Constrained decoding вытягивает и небольшие модели |
+
+Порядок полей в схеме важен: модель генерирует их последовательно, поэтому сначала «что ищем / почему»,
+потом решение (`next_action`).
+
+## Чем это не является
+
+- Не новая модель и не обучение. Это дисциплина промптинга + structured output + оркестратор.
+- Концептуально близко к tool use / function calling и графам агентов (LangGraph и т.п.):
+  SGR формализует, **в каком виде** модель принимает решения.
+
+## Подводные камни
+
+- Слишком большая схема → модель путается; лучше несколько маленьких схем на разные фазы.
+- `Literal` / enum — для действий, `Decimal` — для денег, явные единицы и масштаб.
+- Схема не гарантирует правду: значения всё равно проверяются кодом.
+
+## В нашем примере
+
+Каждый факт для бота — `Evidence` с единицами, масштабом, периодом и цитатой;
+числа сравнивает и пересчитывает Python. См. [[case-financial-rag-trading-bot]].
+
+## См. также
+
+[[vectorless-rag-pageindex]] · [[hybrid-hierarchical-rag]]
