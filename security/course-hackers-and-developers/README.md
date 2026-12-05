@@ -1,165 +1,302 @@
-# Intro
+# Security for Hackers and Developers: Overview
 
-![Pillars](lecture-2/appsec-pillars.png)
+Конспект курса на Pluralsight: как устроен безопасный цикл разработки (SDL), как моделировать угрозы, где искать уязвимости и как пользоваться статическим и ручным анализом кода.
+Слайды курса лежат рядом в папках `lecture-*`, а сверх конспекта я добавил справку по STRIDE, DREAD, SAST/DAST/IAST/SCA и моделям зрелости, которую сверил с первоисточниками.
 
-CTF - capture the flag
+Автор курса, по моим записям, Jared DeMott ⚠️ не проверено. Нумерация лекций повторяет мои папки со слайдами: первую лекцию (введение) я не конспектировал.
+Практика для бэкенда (IDOR, SSRF, JWT) лежит в [AppSec для backend](../appsec/README.md).
 
-## Security IQ
+## Лекция 2. Введение в AppSec и SDL
 
-- evaluate effectiveness of training programm
+### Четыре столпа AppSec
 
-### Trics
+![Четыре столпа AppSec](lecture-2/appsec-pillars.png)
 
-- Isolated Heap
-  - [Isolated Heap Flash player](https://googleprojectzero.blogspot.com/2016/03/life-after-isolated-heap.html)
-  - [Isolated Heap IE](https://securityintelligence.com/understanding-ies-new-exploit-mitigations-the-memory-protector-and-the-isolated-heap/)
-- Delayed Free
-  - [Delayed free IE](https://www.trendmicro.com/en_us/research/14/g/mitigating-uaf-exploits-with-delay-free-for-internet-explorer.html)
+| Столп | Что это |
+|---|---|
+| Code auditing | Читаю код (вручную или инструментами) и ищу ошибки |
+| Fuzzing | Подаю на вход программы случайные или мутированные данные и жду падений |
+| Reverse engineering | Восстанавливаю логику по бинарнику, когда исходников нет |
+| Exploitation | Превращаю найденную ошибку в работающую атаку, чтобы доказать её опасность |
 
-## Security Development Lifecycle (SDLs)
+CTF (Capture The Flag) — соревнования, где отрабатывают все четыре навыка.
 
-![SDLs](lecture-2/sdls-1.png)
+Security IQ: в курсе говорили, что эффективность обучения безопасности нужно измерять, а не просто проводить тренинги ⚠️ не проверено, что именно имелось в виду (возможно, оценка навыков Skill IQ на самом Pluralsight).
 
-![MicrosoftSDL](lecture-2/microsoft-sdl-2.png)
+### Защиты от эксплуатации use-after-free
 
-![MaturityModel](lecture-2/maturity-model.png)
+Примеры того, как вендоры усложняют эксплуатацию целого класса ошибок, не исправляя каждую по отдельности:
 
-![STRIDE](lecture-2/microsoft-stride.png)
+- **Isolated Heap**: объекты разных типов живут в разных кучах, поэтому освобождённый объект трудно подменить объектом, который контролирует атакующий.
+  - [Isolated Heap во Flash Player (Project Zero)](https://googleprojectzero.blogspot.com/2016/03/life-after-isolated-heap.html)
+  - [Isolated Heap и Memory Protector в IE](https://securityintelligence.com/understanding-ies-new-exploit-mitigations-the-memory-protector-and-the-isolated-heap/)
+- **Delayed Free**: память освобождается не сразу, а пачкой позже, поэтому окно для повторного использования висячего указателя закрывается.
+  - [Delayed Free в Internet Explorer (Trend Micro)](https://www.trendmicro.com/en_us/research/14/g/mitigating-uaf-exploits-with-delay-free-for-internet-explorer.html)
 
-## Tools for Threadmodelling
+### Security Development Lifecycle (SDL)
 
-- Microsoft Threat Modeling Tool
-  - [https://docs.microsoft.com/en-us/azure/security/develop/threat-modeling-tool]
-  - Now in Azure
+![Microsoft SDL](lecture-2/microsoft-sdl.png)
 
-![MTD](lecture-2/microsoft-thread-detection.png)
+Классический Microsoft SDL состоит из семи фаз:
 
-### Example
+| Фаза | Практики |
+|---|---|
+| Training | базовое обучение безопасности для всех разработчиков |
+| Requirements | требования к безопасности, quality gates / bug bars, оценка рисков безопасности и приватности |
+| Design | требования к дизайну, анализ поверхности атаки, моделирование угроз (threat modeling) |
+| Implementation | одобренные инструменты, запрет небезопасных функций (`strcpy` и т. п.), статический анализ |
+| Verification | динамический анализ, фаззинг, повторный анализ поверхности атаки |
+| Release | план реагирования на инциденты, финальное security review, архив релиза |
+| Response | выполнение плана реагирования на инциденты |
 
-Not to give additional info about login/pass, just make auth error.
-![BadDesign](lecture-2/thread-modelling-example.png)
+Сейчас Microsoft описывает SDL не как водопад из фаз, а как набор практик, встроенных в непрерывную разработку (DevSecOps) ⚠️ не проверено, как точно звучит актуальный список практик: см. [Microsoft SDL](https://www.microsoft.com/en-us/securityengineering/sdl).
 
-## Risk analysis
+Комментарии автора к фазам:
 
-![RiskAnalysis](lecture-2/risk-analysis.png)
+![SDL с комментариями](lecture-2/microsoft-sdl-2.png)
 
-## Examples of dangerous input
+- Новая версия компилятора обычно безопаснее старой: например, в Visual Studio 2015 появился Control Flow Guard (CFG), защита от перехвата потока управления.
+- Проверку исходников (статический анализ) встраиваю прямо в сборку.
+- Фаззинг начинаю, когда продукт доходит до беты.
+- Перед релизом нужны ручное ревью и пентест.
 
-### Bad example of buffer overflow
+### Модели зрелости
 
-```cpp
+![Continuous Improvement](lecture-2/sdls-1.png)
+
+Чтобы улучшать процесс, его нужно с чем-то сравнивать. Курс называет три ориентира: Microsoft SDL, [BSIMM](https://www.bsimm.com/) и [SAFECode](https://safecode.org/).
+
+![BSIMM](lecture-2/maturity-model.png)
+
+| | BSIMM | OWASP SAMM |
+|---|---|---|
+| Подход | описательный: «что реально делают компании», по опросам десятков организаций | предписывающий: «что стоит делать», с уровнями зрелости |
+| Структура | 4 домена (Governance, Intelligence, SSDL Touchpoints, Deployment), 12 практик, ~100+ активностей | 5 бизнес-функций (Governance, Design, Implementation, Verification, Operations), 15 практик, 3 уровня зрелости |
+| Лицензия | бесплатный отчёт, ведёт коммерческая компания | открытая модель OWASP |
+| Когда брать | сравнить себя с отраслью | составить дорожную карту улучшений |
+
+Число активностей BSIMM меняется от версии к версии: на слайде курса 112, в свежих отчётах больше ⚠️ не проверено, сколько в текущей версии. Структура SAMM указана для [SAMM v2](https://owaspsamm.org/model/).
+
+### Threat modeling
+
+![Threat Modeling with STRIDE](lecture-2/microsoft-stride.png)
+
+Моделирование угроз отвечает на четыре вопроса (формулировка Адама Шостака):
+
+1. Над чем мы работаем? Рисую DFD (data flow diagram): внешние сущности, процессы, хранилища данных, потоки данных.
+2. Что может пойти не так? Прохожу по элементам диаграммы и ищу угрозы по STRIDE.
+3. Что мы будем с этим делать? Для каждой угрозы выбираю: устранить, снизить, перенести или принять риск.
+4. Хорошо ли мы справились? Проверяю, что меры реализованы, и обновляю модель при изменениях.
+
+Главное на диаграмме — **границы доверия** (trust boundaries), пунктир на слайде: места, где данные переходят между зонами с разным уровнем доверия (сеть предприятия → серверная → облако). Угрозы концентрируются на пересечениях этих границ.
+
+Процесс в Microsoft SDL: **Diagram → Identify Threats → Mitigate → Validate**, и по кругу при каждом изменении архитектуры.
+
+![SDL Threat Modeling Process](lecture-2/microsoft-thread-detection.png)
+
+Ссылка на слайде (`microsoft.com/security/sdl/adopt/threatmodeling.aspx`) устарела. Инструмент теперь называется [Microsoft Threat Modeling Tool](https://learn.microsoft.com/en-us/azure/security/develop/threat-modeling-tool), он бесплатный и работает под Windows. Кроссплатформенная альтернатива — [OWASP Threat Dragon](https://owasp.org/www-project-threat-dragon/).
+
+### STRIDE
+
+Каждая буква — класс угроз, нарушающий одно свойство безопасности:
+
+| Угроза | Нарушает свойство | Пример | Типичная защита |
+|---|---|---|---|
+| **S**poofing | аутентичность (authentication) | вход под чужой учёткой, поддельный токен | MFA, проверка подписи токена |
+| **T**ampering | целостность (integrity) | изменение запроса или записи в БД | подписи, MAC, TLS, контроль прав на запись |
+| **R**epudiation | неотказуемость (non-repudiation) | «я не делал этот перевод» без логов | аудит-логи с защитой от изменения |
+| **I**nformation disclosure | конфиденциальность (confidentiality) | утечка ПДн, подробные ошибки | шифрование, минимизация данных, общие сообщения об ошибках |
+| **D**enial of service | доступность (availability) | запрос с `?limit=100000` кладёт базу | лимиты, rate limiting, таймауты |
+| **E**levation of privilege | авторизация (authorization) | обычный пользователь стал админом | проверка прав на сервере, least privilege |
+
+STRIDE-per-element подсказывает, какие угрозы проверять для каждого элемента DFD:
+
+| Элемент DFD | S | T | R | I | D | E |
+|---|---|---|---|---|---|---|
+| Внешняя сущность | ✓ | | ✓ | | | |
+| Процесс | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Хранилище данных | | ✓ | ✓* | ✓ | ✓ | |
+| Поток данных | | ✓ | | ✓ | ✓ | |
+
+\* Repudiation для хранилища актуален, если в нём лежат логи.
+
+### Пример модели: вход в систему
+
+![Threat modeling: login flow](lecture-2/thread-modelling-example.png)
+
+Пример плохого дизайна: система отвечает по-разному на «нет такого пользователя» (Invalid User) и «неверный пароль» (Invalid Password). Так атакующий перебором узнаёт, какие логины существуют (user enumeration, это Information disclosure). Правильно — один ответ на оба случая, например «неверный логин или пароль», и одинаковое время ответа.
+
+### DREAD
+
+DREAD — схема оценки угроз из Microsoft: каждую угрозу оценивают по пяти критериям (обычно 1–10) и усредняют.
+
+| Буква | Вопрос |
+|---|---|
+| **D**amage | насколько большой ущерб? |
+| **R**eproducibility | насколько легко воспроизвести? |
+| **E**xploitability | сколько усилий нужно для атаки? |
+| **A**ffected users | скольких пользователей заденет? |
+| **D**iscoverability | насколько легко найти уязвимость? |
+
+Microsoft отказалась от DREAD примерно в конце 2000-х ⚠️ не проверено точный год. Причины:
+
+- оценки субъективны: разные люди ставят одной угрозе разные баллы;
+- Discoverability поощряет security through obscurity, поэтому многие ставят его всегда в максимум;
+- среднее арифметическое смешивает вероятность и ущерб и плохо их разделяет.
+
+Вместо DREAD Microsoft использует bug bars — заранее заданные таблицы «тип уязвимости → серьёзность». В индустрии для серьёзности уязвимостей используют [CVSS](https://www.first.org/cvss/), но CVSS оценивает серьёзность, а не риск для конкретной системы.
+
+### Анализ рисков
+
+**Риск = вероятность × ущерб** (likelihood × impact). Высокий ущерб при почти нулевой вероятности может оказаться ниже по приоритету, чем средний ущерб при частой атаке.
+
+![Risk Analysis](lecture-2/risk-analysis.png)
+
+Курс предлагает подбирать глубину проверки по уровню риска продукта:
+
+| Риск | Пример продукта | Чем проверять |
+|---|---|---|
+| Низкий | меню столовой | может хватить статического анализа |
+| Средний | B2B веб-приложения | статический и динамический анализ |
+| Высокий | десктопные продукты для массового пользователя | всё перечисленное плюс дорогой пентест и ручной анализ |
+
+### Опасный ввод
+
+Главное правило: не доверять данным, пришедшим извне, ни в одной их части, включая длину.
+
+Переполнение буфера: длину для копирования берут из пользовательского ввода (код курса, упрощён):
+
+```c
 char buf[100];
-int x = atoi(argv[1]); // bug - we cannot trust user input
-if ( x < 100 ){
-    strncpy(buf, argv[2], x)
+int x = atoi(argv[1]);      // ошибка: длину задаёт пользователь
+if (x < 100) {              // x может быть отрицательным
+    strncpy(buf, argv[2], x);
 }
 ```
 
-fix-up:
+Исправление в курсе — считать длину самому через `strlen(argv[2])`. Но у `strncpy` в этом варианте остаётся ловушка: при `x == strlen(src)` нулевой терминатор не копируется. Надёжнее так:
 
-```cpp
+```c
 char buf[100];
-int x = strlen(argv[2]); // fix - test if for ourself
-if ( x < 100 ){
-    strncpy(buf, argv[2], x)
+size_t n = strlen(argv[2]);
+if (n < sizeof(buf)) {
+    memcpy(buf, argv[2], n + 1);  // копирую вместе с '\0'
 }
 ```
 
-### Cross-site Script Example
+> **Ловушка.** `strncpy` не гарантирует нулевой терминатор. Если источник не короче размера, строка в `buf` останется без `'\0'`, и следующий `printf("%s", buf)` прочитает память за буфером.
 
-```py3
-url = params.get('details_url', None)
-if url:
-    # bug -- do not directly interpret user input as HTML
-    markup - markup.replace(
-        url, u'<a href = "{0}">{0}</a>'.format(url)
-        )
+Cross-site scripting: пользовательский URL вставляют в HTML без экранирования. Рабочая версия исправления (в коде курса была опечатка `markup - markup.replace` вместо `=`):
+
+```python
+from html import escape
+
+def linkify(markup: str, url: str) -> str:
+    if not url.startswith(("http://", "https://")):
+        return markup  # отсекаю javascript:, data: и прочие схемы
+    safe = escape(url, quote=True)
+    return markup.replace(url, f'<a href="{safe}">{safe}</a>')
 ```
 
-```py3
-url = params.get('details_url', None)
-if url:
-    # fix == string will not be interpreted as script
-    url = escape(url)
-    markup - markup.replace(
-        url, u'<a href = "{0}">{0}</a>'.format(url)
-        )
-```
+> **Ловушка.** Одного `escape()` для атрибута `href` мало: `javascript:alert(1)` не содержит спецсимволов HTML и пройдёт экранирование. Схему URL нужно проверять отдельно, по белому списку.
 
-## Security Bugs
+## Лекция 3. Где искать уязвимости
 
-![SecurityBugs](lecture-3/typical-bugs.png)
+### Язык и типичные ошибки
 
-### Start with attack surface
+![Language vs. Typical Bug Type](lecture-3/typical-bugs.png)
 
-- Point at which untrusted data enters and is processed
-  - E.g. Code that processes the network packet for network server
+| Код | Языки | Типичные ошибки |
+|---|---|---|
+| Неуправляемый | C, C++ | порча памяти: переполнение буфера, use-after-free |
+| Скриптовые языки | Python, Perl, Ruby | ошибки дизайна: обход аутентификации, инъекция команд, слабая криптография, вызов уязвимого C-кода |
+| Управляемый | .NET (C#) | то же, что у скриптовых |
+| Веб-приложения | PHP, Java, ASP | SQL-инъекции, XSS |
 
-### Dark Corners
+### С чего начинать поиск
 
-- Geater chance of bugs, compared to well tested
-- Cold path
-  - E.g. A packet that is never sent by a real client, but code exist to handle it
+- **Поверхность атаки** (attack surface): места, где недоверенные данные входят в программу и обрабатываются. Например, код разбора сетевых пакетов в сервере.
+- **Тёмные углы**: код, который редко выполняется (cold path), а значит, хуже протестирован. Например, обработчик пакета, который настоящий клиент никогда не отправляет.
+- **Сложные компоненты**, на которые разработчики полагаются, но которые сами не писали и до конца не понимают: низкоуровневые и внутренние компоненты, аллокаторы, сборщик мусора, JIT.
 
-### Complex components
+![Find the Bugs in Your Code](lecture-3/search-bugs.png)
 
-- Devs rely on, but often didn't write/fully understand
-  - Low-level/Back-end compononts
-  - Allocators
-  - Garbage collection
-  - JIT
+- Фаззингом ищу ошибки разбора в сложном коде, который тяжело читать вручную.
+- Поиском по коду ищу известные шаблоны и неправильно использованные API.
+- Целенаправленно проверяю места, где ошибки уже были: например, обработчики событий JavaScript в браузере на use-after-free.
 
-## Find the Bugs
+## Лекция 3 (продолжение). Статический анализ
 
-![search](lecture-3/search-bugs.png)
+Инструменты из курса:
 
-# Using Static Analysis
+- инструменты разработки: анализатор Visual Studio (`/analyze`), Cppcheck;
+- специализированные инструменты безопасности: Fortify, Coverity.
 
-- Development tools
-  - Visual Studio Code from 2015 control guard
-  -CppCheck
-- Security tools
-  - Fortify
-  - Coverity
+| Плюсы | Минусы |
+|---|---|
+| проверяет весь код, а не только выполненные пути | ложные срабатывания (false positives) |
+| расширяется правилами под новые классы ошибок | пропуски (false negatives) |
 
-## Pros of Static Analysis Tools
+### Цикл статического ревью
 
-- Runs across all code
-- Extensible to find new bugs
+![Static Review Cycle](lecture-3/static-review-cycle.png)
 
-## Cons of Static Analysis Tools
+Establish Goals → Run Tools → Review Code → Make Fixes, и снова. Две оговорки со слайда:
 
-- False Positives
-- False Negatives
+- цели нужно договорить заранее: например, считаем ли DoS проблемой безопасности;
+- инструменты требуют рабочего окружения сборки, без него анализ не запустится.
 
-## Static analysis cycle
+### Как устроен анализ
 
-![cycle](lecture-3/static-review-cycle.png)
+![Functional View of Static Analysis](lecture-3/static-review-process.png)
 
-## Static analysis process
+Исходный код + правила (встроенные и свои) → анализ → сырые результаты → ревью человеком → находки → исправление. Отдельный вопрос — как мотивировать команду исправлять быстро.
 
-![process](lecture-3/static-review-process.png)
+### Отчёты
 
-## Static analysis reports
+![Importance of Good SA Reports](lecture-3/static-analysis-reports.png)
 
-![reports](lecture-3/static-analysis-reports.png)
+Хороший отчёт группирует и сортирует результаты, убирает лишние и объясняет, чем опасна каждая находка. Расставлять приоритеты особенно важно, когда статический анализ только внедряют: иначе команда утонет в тысячах предупреждений.
 
-Prioritizing reports is important. Particelarly if just starting with static for the first time
+По словам автора, на очень сложных проектах у инструментов статического анализа репутация не лучшая.
 
-SA Tools do not have a strong reputation for being useful to higly complex projects
+### SAST, DAST, IAST, SCA
 
-# Learning by case study
+Справка сверх курса:
 
-## Manual analysis process
+| | Что анализирует | Когда | Сильные стороны | Слабые стороны | Примеры |
+|---|---|---|---|---|---|
+| SAST | исходный код или байткод без запуска | при коммите и в CI | весь код, точная строка с ошибкой | ложные срабатывания, не видит конфигурацию окружения | Semgrep, CodeQL, Bandit |
+| DAST | работающее приложение снаружи, как чёрный ящик | на стенде | реальные уязвимости, не зависит от языка | не знает, где в коде ошибка; покрытие зависит от обхода | ZAP, Burp Suite |
+| IAST | работающее приложение изнутри, агентом в рантайме | во время тестов | мало ложных срабатываний, видит и запрос, и строку кода | нужен агент под язык, только выполненный код | Contrast Assess |
+| SCA | сторонние зависимости и их версии | при сборке и постоянно | находит известные CVE в библиотеках, проверяет лицензии | не находит ошибки в моём коде | Dependabot, pip-audit, OSV-Scanner, Trivy |
 
-![manual](lecture-4/manual.png)
+## Лекция 4. Разбор кейсов: ручной анализ
 
-### Technics
+![Process Overview](lecture-4/manual.png)
 
-- Top down
-- Bottom up
+Процесс: предварительная оценка и цели → ревью приложения → документирование и анализ → помощь в исправлении, и по кругу.
+Заранее решаю, что нужно: одна эффектная уязвимость или широкий обзор всего приложения.
 
-- Line-by-line
-- Desk-checking
-- Multiple Passes
+Техники ручного ревью:
 
+| Техника | Суть |
+|---|---|
+| Top-down | от архитектуры и точек входа к деталям |
+| Bottom-up | от опасных функций (`memcpy`, `exec`, SQL) вверх к источникам данных |
+| Line-by-line | читаю каждую строку подряд; медленно, но ничего не пропускаю |
+| Desk-checking | мысленно выполняю код с конкретными входными данными |
+| Multiple passes | несколько проходов, каждый с одной целью: сначала ввод, потом память, потом криптография |
+
+## Источники
+
+- [Security for Hackers and Developers: Overview (Pluralsight)](https://www.pluralsight.com/courses/security-hackers-developers-overview) ⚠️ не проверено, что ссылка актуальна
+- [Microsoft Security Development Lifecycle](https://www.microsoft.com/en-us/securityengineering/sdl)
+- [Microsoft Threat Modeling Tool](https://learn.microsoft.com/en-us/azure/security/develop/threat-modeling-tool)
+- [Threat Modeling Manifesto](https://www.threatmodelingmanifesto.org/)
+- Adam Shostack, *Threat Modeling: Designing for Security*, Wiley, 2014
+- [OWASP Threat Modeling Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Threat_Modeling_Cheat_Sheet.html)
+- [OWASP SAMM](https://owaspsamm.org/)
+- [BSIMM](https://www.bsimm.com/)
+- [SAFECode](https://safecode.org/)
+- [CVSS (FIRST)](https://www.first.org/cvss/)
