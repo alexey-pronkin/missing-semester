@@ -1,6 +1,6 @@
 # Content-Type: FastAPI vs Django vs DRF vs Ninja
 
-Partially AI generated, поведение проверено тестами:
+Поведение проверено тестами:
 [examples/fastapi_basics](examples/fastapi_basics) (FastAPI 0.165) и
 [examples/django_drf_ninja](examples/django_drf_ninja) (Django 5.2 / 6.1, DRF 3.18, Ninja 1.8).
 

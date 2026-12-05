@@ -1,7 +1,5 @@
 # Mass Assignment и утечка лишних полей (BOPLA)
 
-Partially AI generated. Нашёл ошибку — issue / PR.
-
 В OWASP API Top 10 (2023) обе проблемы объединены в **API3: Broken Object Property Level Authorization (BOPLA)**:
 контроль доступа не к объекту целиком, а к его **полям**.
 
@@ -31,12 +29,10 @@ for k, v in payload.items(): setattr(user, k, v)
 ```python
 from pydantic import BaseModel, ConfigDict
 
-
 class UserUpdateIn(BaseModel):
     model_config = ConfigDict(extra="forbid")   # лишнее поле даёт 422
     username: str | None = None
     email: str | None = None
-
 
 @router.patch("/users/me", response=UserOut)
 def update_me(request, payload: UserUpdateIn):

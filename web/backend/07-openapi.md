@@ -1,7 +1,5 @@
 # OpenAPI: лучшие практики (для FastAPI, Django Ninja и кодогенерации)
 
-Partially AI generated. Нашёл ошибку — issue / PR.
-
 OpenAPI-схема — **контракт** между бэкендом и фронтендом. Из неё генерируются типы и хуки
 ([Orval / openapi-ts](../frontend/orval-openapi-codegen.md)), моки, тесты, Swagger UI.
 Плохая схема → уродливые имена (`useApiV1InvoicesListGetInvoicesGet`) и `any` на фронте.
@@ -49,7 +47,6 @@ app = FastAPI(generate_unique_id_function=generate_unique_id)
 class ErrorOut(Schema):
     detail: str
     code: str | None = None
-
 
 @router.get(
     "/invoices/{invoice_id}",

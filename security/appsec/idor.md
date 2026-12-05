@@ -1,7 +1,5 @@
 # IDOR / BOLA: небезопасная прямая ссылка на объект
 
-Partially AI generated. Нашёл ошибку — issue / PR.
-
 **IDOR** (Insecure Direct Object Reference) — уязвимость контроля доступа: подставил другой идентификатор (`id`, номер заказа, имя файла)
 и получил, изменил или удалил **чужой** объект.
 В OWASP API Top 10 (2023) это **API1: Broken Object Level Authorization (BOLA)**, первое место.
@@ -42,12 +40,10 @@ GET /api/invoices/106   -> чужой счёт, сервер его отдал
 def get_invoice(request, invoice_id: int):
     return get_object_or_404(Invoice, id=invoice_id)
 
-
 # БЕЗОПАСНО: id + владелец из проверенного токена
 @router.get("/invoices/{invoice_id}", response=InvoiceOut)
 def get_invoice(request, invoice_id: int):
     return get_object_or_404(Invoice, id=invoice_id, owner_sub=request.auth.sub)
-
 
 # Вложенный ресурс: проверить связь с родителем
 @router.get("/projects/{project_id}/invoices/{invoice_id}", response=InvoiceOut)

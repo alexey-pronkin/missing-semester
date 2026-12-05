@@ -1,7 +1,5 @@
 # Keycloak и Kerberos (keytab) для Django / FastAPI
 
-Partially AI generated. Нашёл ошибку — issue / PR.
-
 ## Keycloak как IdP
 
 Keycloak — open-source Identity Provider: SSO, OIDC / OAuth 2.0 / SAML, федерация с LDAP / AD, роли, MFA.
@@ -83,7 +81,6 @@ path("oidc/", include("mozilla_django_oidc.urls")),   # /oidc/authenticate/, /oi
 # myapp/auth.py — роли из токена в группы Django
 from mozilla_django_oidc.auth import OIDCAuthenticationBackend
 
-
 class KeycloakOIDCBackend(OIDCAuthenticationBackend):
     def create_user(self, claims):
         user = super().create_user(claims)
@@ -108,7 +105,6 @@ validator = KeycloakValidator(
     issuer="https://kc.example.com/realms/acme",
     audience="billing-api",
 )
-
 
 class KeycloakAuth(HttpBearer):
     def authenticate(self, request, token):

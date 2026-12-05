@@ -1,7 +1,5 @@
 # TanStack Query в архитектуре FSD
 
-Partially AI generated. Нашёл ошибку — issue / PR.
-
 Как разложить [TanStack Query](tanstack.md) по слоям [FSD](fsd.md) и не нарушить правило импортов.
 
 Коротко:

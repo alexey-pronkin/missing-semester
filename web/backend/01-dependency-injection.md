@@ -1,6 +1,6 @@
 # Dependency Injection: FastAPI vs Django
 
-Partially AI generated, проверено запуском примеров ([examples/fastapi_basics](examples/fastapi_basics)). Нашёл ошибку — issue / PR.
+Проверено запуском примеров ([examples/fastapi_basics](examples/fastapi_basics)).
 
 ## Идея
 
@@ -24,13 +24,10 @@ from fastapi import Depends, FastAPI
 
 app = FastAPI()
 
-
 def get_current_user(token: str | None = None) -> str:
     return f"user:{token}" if token else "guest"
 
-
 CurrentUser = Annotated[str, Depends(get_current_user)]  # алиас — переиспользуем везде
-
 
 @app.get("/profile")
 def read_profile(user: CurrentUser):
@@ -59,7 +56,6 @@ def require_roles(*roles: str):
             raise HTTPException(403, "Not enough permissions")
         return user
     return checker
-
 
 @app.get("/admin/stats")
 def stats(user: Annotated[User, Depends(require_roles("admin"))]): ...

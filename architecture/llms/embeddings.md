@@ -2,8 +2,6 @@
 
 This is document aimed to refresh knowledge about text embeddings.
 
-Partially AI generated, do not trust If you see an error, make git issue or pull request (PR).
-
 Format:
 
 ## Name

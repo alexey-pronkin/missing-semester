@@ -1,7 +1,5 @@
 # Orval: TypeScript-клиент из OpenAPI
 
-Partially AI generated. Нашёл ошибку — issue / PR.
-
 **Orval** — кодогенератор: берёт OpenAPI-спецификацию (`openapi.json`) бэкенда на FastAPI / Django Ninja / Huma / Utoipa
 и генерирует TypeScript-код для работы с API.
 

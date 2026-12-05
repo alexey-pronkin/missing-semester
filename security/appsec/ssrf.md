@@ -1,6 +1,6 @@
 # SSRF: подделка запросов со стороны сервера
 
-Partially AI generated. Фильтр проверен тестами: [examples/](examples) (17 тестов, без сети). Нашёл ошибку — issue / PR.
+Фильтр проверен тестами: [examples/](examples) (17 тестов, без сети).
 
 **SSRF** (Server-Side Request Forgery): сервер делает HTTP-запрос по URL, который прислал пользователь,
 и атакующий направляет этот запрос **во внутреннюю сеть**, куда сам доступа не имеет.
@@ -61,13 +61,11 @@ import ipaddress
 import socket
 from urllib.parse import urlsplit
 
-
 def is_public_ip(ip) -> bool:
     if isinstance(ip, ipaddress.IPv6Address) and ip.ipv4_mapped is not None:
         ip = ip.ipv4_mapped                          # ::ffff:127.0.0.1 проверяем как 127.0.0.1
     return not (ip.is_private or ip.is_loopback or ip.is_link_local
                 or ip.is_multicast or ip.is_reserved or ip.is_unspecified)
-
 
 def validate_url(url: str, allowed_hosts: set[str] | None = None) -> tuple[str, str, int]:
     parts = urlsplit(url)

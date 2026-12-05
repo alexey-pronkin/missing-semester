@@ -1,7 +1,5 @@
 # Авторизация в браузере: SPA + JWT, BFF, Split Token, API Gateway
 
-Partially AI generated. Нашёл ошибку — issue / PR.
-
 Стек для примеров: React (SPA) + Keycloak + Python-бэкенд (FastAPI / Django Ninja).
 Главный вопрос — **где живут токены** и что украдёт злоумышленник при XSS.
 
