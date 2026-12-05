@@ -14,6 +14,7 @@
 Примеры:
 
 - [examples/virtualization](examples/virtualization) — расчёт окна виртуализации на чистом TS, тесты `node --test`.
+- [javascript/examples/js_core](javascript/examples/js_core) — event loop, замыкания, TDZ, `this`, `==`, промисы, тесты `node --test`.
 
 Связанное:
 
