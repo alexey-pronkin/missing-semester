@@ -1,6 +1,6 @@
 # Dependency Injection: FastAPI vs Django
 
-Проверено запуском примеров ([examples/fastapi_basics](examples/fastapi_basics)).
+Проверено запуском примеров ([examples/fastapi_basics](examples/fastapi_basics)) на FastAPI 0.165 и Django 5.2 / Ninja 1.8.
 
 ## Идея
 
@@ -16,7 +16,9 @@
 
 ## FastAPI: `Depends`
 
-### Базовый пример (современный стиль через `Annotated`, FastAPI ≥ 0.95)
+### Базовый пример (современный стиль через `Annotated`)
+
+`Annotated[..., Depends(...)]` поддерживается с FastAPI 0.95.0 (март 2023); документация с тех пор рекомендует его вместо `= Depends(...)` в значении по умолчанию.
 
 ```python
 from typing import Annotated
@@ -46,6 +48,17 @@ def get_db():
 
 DB = Annotated[Session, Depends(get_db)]
 ```
+
+Момент, когда выполняется код после `yield`, менялся между версиями:
+
+| Версия FastAPI | Teardown после `yield` |
+|---|---|
+| < 0.106 | после отправки ответа |
+| 0.106–0.117 | до отправки ответа |
+| ≥ 0.118 | снова после отправки ответа (по умолчанию) |
+| ≥ 0.121 | выбирается явно: `Depends(get_db, scope="function")` — до ответа, `scope="request"` (по умолчанию) — после |
+
+`scope="function"` нужен, если ресурс (сессия БД, блокировка) не должен жить, пока ответ уходит клиенту.
 
 ### Фабрика зависимостей (параметризованная зависимость)
 
@@ -113,7 +126,7 @@ def create_invoice(*, user: User, data: InvoiceIn, notifier: Notifier = default_
 
 ### Django Ninja
 
-В Ninja **нет** `Depends` (на момент написания, Ninja 1.8). Вместо него:
+В Ninja **нет** `Depends` (проверил на Ninja 1.8: в пакете `ninja` такого имени нет). Вместо него:
 
 - `auth=` — классы `HttpBearer`, `APIKeyHeader`, `django_auth`: результат попадает в `request.auth`;
 - схемы-параметры: `filters: Query[FilterSchema]` — аналог зависимости «параметры фильтрации»;
@@ -142,4 +155,6 @@ def create_invoice(*, user: User, data: InvoiceIn, notifier: Notifier = default_
 
 - [FastAPI — Dependencies](https://fastapi.tiangolo.com/tutorial/dependencies/)
 - [FastAPI — Testing Dependencies with Overrides](https://fastapi.tiangolo.com/advanced/testing-dependencies/)
-- [Хабр — FastAPI и Dependency Injection: правда или вымысел?](https://habr.com/ru/search/?q=FastAPI%20Dependency%20Injection)
+- [FastAPI — Advanced Dependencies (история `yield`, `scope`)](https://fastapi.tiangolo.com/advanced/advanced-dependencies/)
+- [Django — `View.as_view()`](https://docs.djangoproject.com/en/5.2/ref/class-based-views/base/#django.views.generic.base.View.as_view)
+- [Dishka](https://dishka.readthedocs.io/), [dependency-injector](https://python-dependency-injector.ets-labs.org/)

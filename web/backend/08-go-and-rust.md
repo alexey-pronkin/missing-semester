@@ -1,14 +1,14 @@
 # Backend на Go и Rust: замены для FastAPI / Django
 
 Примеры собраны и протестированы:
-[examples/go_huma](examples/go_huma) (Go 1.27, Huma v2) и
-[examples/rust_axum](examples/rust_axum) (Rust 2024, Axum 0.8, Utoipa 6, jsonwebtoken 12).
+[examples/go_huma](examples/go_huma) (Go 1.27, Huma 2.41, golang-jwt v5) и
+[examples/rust_axum](examples/rust_axum) (Rust edition 2024, Axum 0.8, Utoipa 6, jsonwebtoken 12).
 
 ## Карта замен
 
 | Задача | Python | Go | Rust |
 |---|---|---|---|
-| Веб-фреймворк | FastAPI, Django Ninja | `net/http` (Go ≥ 1.22 умеет `GET /items/{id}`), Chi, Echo, Gin, Fiber | **Axum**, Actix-web |
+| Веб-фреймворк | FastAPI, Django Ninja | `net/http` (с Go 1.22 `ServeMux` понимает `GET /items/{id}` и `r.PathValue("id")`), Chi, Echo, Gin, Fiber | **Axum**, Actix-web |
 | OpenAPI из кода | встроено | **Huma** (ближе всего к FastAPI), swaggo (из комментариев) | **Utoipa** (макросы) |
 | Валидация / сериализация | Pydantic | `encoding/json` + теги, `go-playground/validator`, Huma | **Serde** + `validator`/`garde` |
 | БД | Django ORM, SQLAlchemy | **sqlc** (Go-код из SQL), pgx, GORM | **SQLx** (SQL проверяется при компиляции), SeaORM, Diesel |
@@ -30,7 +30,7 @@
 - **Huma** ≈ FastAPI: входные и выходные структуры с тегами → валидация + OpenAPI 3.1 + `/docs`.
   Ошибки — в формате RFC 9457 Problem Details.
 - **sqlc вместо ORM.** Пишешь SQL в `.sql`, генерируется типобезопасный Go-код. N+1 не возникает: все запросы на виду.
-- **Плюсы:** один бинарник, сборка за секунды, 15–30 МБ RAM, тысячи соединений на горутинах.
+- **Плюсы:** один статический бинарник, сборка за секунды, небольшой RSS (порядка десятков МБ у простого сервиса — мерить на своём), тысячи соединений на горутинах.
 - **Минусы:** многословность, простая система типов (нет sum types / enum с данными).
 
 ### Пример: `GET /invoices/{id}` (сокращено, полностью — [main.go](examples/go_huma/main.go))
@@ -90,7 +90,7 @@ inv, err := q.GetInvoiceForOwner(ctx, db.GetInvoiceForOwnerParams{ID: id, OwnerS
 
 - **Axum-экстракторы ≈ `Depends`.** Аргументы хендлера (`State`, `Path`, `Json`, свой `CurrentUser`) парсятся до входа
   в функцию; невалидный JWT → 401 автоматически.
-- **Serde** — сериализация быстрее Pydantic; `#[serde(skip)]` прячет поле из ответа.
+- **Serde** — сериализация без рантайм-рефлексии (код генерируется макросом `derive`); `#[serde(skip)]` прячет поле из ответа.
 - **SQLx `query_as!`** при `cargo build` проверяет SQL против реальной БД (`DATABASE_URL`) или офлайн-кеша
   (`cargo sqlx prepare`). Переименовали колонку — проект не соберётся.
 - **Плюсы:** скорость уровня C++, минимум памяти, `Option`/`Result` вместо `None`-ошибок в рантайме.
@@ -100,6 +100,7 @@ inv, err := q.GetInvoiceForOwner(ctx, db.GetInvoiceForOwnerParams{ID: id, OwnerS
 
 ```rust
 // Экстрактор пользователя = Depends(get_current_user)
+// axum 0.8: #[async_trait] больше не нужен — трейт использует нативный async fn
 impl<S> FromRequestParts<S> for CurrentUser
 where
     Arc<AuthConfig>: FromRef<S>,
@@ -133,7 +134,7 @@ pub async fn get_invoice(
     state.store.get_for_owner(id, &user.sub).map(Json).ok_or(StatusCode::NOT_FOUND)
 }
 
-// axum 0.8: путь пишется "/invoices/{id}" (старый синтаксис ":id" больше не работает)
+// axum 0.8: путь пишется "/invoices/{id}"; старый ":id" вызывает панику при сборке роутера
 Router::new().route("/invoices/{id}", get(get_invoice)).with_state(state)
 ```
 
@@ -161,6 +162,15 @@ let invoice = sqlx::query_as!(
 
 | Выбрать | Когда |
 |---|---|
-| Go | Быстро переписать тяжёлые микросервисы, легко нанимать, нужен прирост в 10–20 раз к Python |
+| Go | Быстро переписать тяжёлые микросервисы, легко нанимать, нужен кратный прирост к Python (сколько именно — мерить на своей нагрузке) |
 | Rust | Шлюзы, парсеры, движки, высокие нагрузки, важна каждая миллисекунда и память |
 | Python | Бизнес-логика меняется каждую неделю, ML рядом, скорость разработки важнее скорости работы |
+
+## Источники
+
+- [Go 1.22 — routing enhancements](https://go.dev/blog/routing-enhancements)
+- [Huma](https://huma.rocks/), [Huma — errors (RFC 9457)](https://huma.rocks/features/response-errors/)
+- [golang-jwt/jwt v5](https://pkg.go.dev/github.com/golang-jwt/jwt/v5), [sqlc](https://docs.sqlc.dev/)
+- [Axum 0.8 announcement](https://tokio.rs/blog/2025-01-01-announcing-axum-0-8-0)
+- [Utoipa](https://docs.rs/utoipa/latest/utoipa/), [SQLx — compile-time checks](https://docs.rs/sqlx/latest/sqlx/macro.query_as.html)
+- [Casbin](https://casbin.org/)

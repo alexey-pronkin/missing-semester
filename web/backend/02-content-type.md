@@ -53,7 +53,7 @@ def vendor():
 > ```
 > В FastAPI 0.165 в ответе окажется **два** заголовка: `application/json` и ваш
 > (тест `test_setting_content_type_on_injected_response_duplicates_header`).
-> Для смены типа используйте `response_class` или верните `Response`/`JSONResponse(media_type=...)`.
+> Для смены типа беру `response_class` или возвращаю `Response`/`JSONResponse(media_type=...)`.
 > Внедрённый `response: Response` подходит для **других** заголовков и cookies.
 
 ### Django
@@ -102,14 +102,16 @@ Ninja парсит тело как JSON **независимо от заголо
 | Ситуация | FastAPI | Чистый Django | DRF | Django Ninja |
 |---|---|---|---|---|
 | JSON с `Content-Type: text/plain` | **422** `model_attributes_type` («Input should be a valid dictionary or object...») | 200 — view сам решает | **415** `Unsupported media type "text/plain" in request.` | 200 — тело распарсено как JSON |
-| JSON без `Content-Type` | 422 (в 0.165; в старых версиях парсился как JSON) | как сделает view | 415 | 200 |
+| JSON без `Content-Type` | 422 (с 0.132.0; раньше парсился как JSON) | как сделает view | 415 | 200 |
 | Битый JSON | **422** `json_invalid` | `JSONDecodeError` → **500**, если не поймать | **400** `JSON parse error` | **400** |
 | Валидный JSON, не та схема | **422** с деталями по полям | — | **400** (ошибки сериализатора) | **422** |
 | Лишние поля | игнор; с `extra="forbid"` → **422** `extra_forbidden` | — | игнор | игнор (по умолчанию) |
 | Форма вместо JSON / JSON вместо формы | 422 (`missing`) | — | парсится, если парсер включён | — |
 
-> Поведение FastAPI для запросов без `Content-Type` менялось между версиями.
-> Если важно — зафиксируйте его тестом, как в примере.
+> Поведение FastAPI для запросов без `Content-Type` менялось между версиями. С 0.132.0 FastAPI по умолчанию
+> отклоняет JSON-тело без корректного `Content-Type` (`FastAPI(strict_content_type=False)` возвращает старое поведение).
+> Причина — CSRF: `fetch()` с телом-`Blob` уходит без `Content-Type` и без CORS preflight.
+> Если поведение важно, фиксирую его тестом, как в примере.
 
 ## Как правильно проверять в чистом Django
 
@@ -127,7 +129,7 @@ def create_item(request):
     return JsonResponse({"received": data})
 ```
 
-Если таких view много, вынесите это в декоратор `@require_json` или переходите на Ninja/DRF.
+Если таких view много, выношу это в декоратор `@require_json` или перехожу на Ninja/DRF.
 
 ## Проверить руками
 
@@ -140,7 +142,8 @@ curl -i -X POST localhost:8000/items -H 'Content-Type: application/json' -d '{oo
 
 - **400 Bad Request** — тело не распарсилось.
 - **415 Unsupported Media Type** — формат тела не поддерживается.
-- **422 Unprocessable Content** — формат понятен, но данные не прошли валидацию.
+- **422 Unprocessable Content** — формат понятен, но данные не прошли валидацию
+  (название из RFC 9110; раньше, в RFC 4918, — Unprocessable Entity).
 - **406 Not Acceptable** — сервер не может отдать формат из заголовка `Accept` (обратная сторона content negotiation).
 
 ## Источники
@@ -148,4 +151,6 @@ curl -i -X POST localhost:8000/items -H 'Content-Type: application/json' -d '{oo
 - [FastAPI — Custom Response](https://fastapi.tiangolo.com/advanced/custom-response/)
 - [FastAPI — Request Files](https://fastapi.tiangolo.com/tutorial/request-files/)
 - [Django — Request and response objects](https://docs.djangoproject.com/en/5.2/ref/request-response/)
+- [FastAPI — Strict Content-Type Checking](https://fastapi.tiangolo.com/advanced/strict-content-type/)
 - [DRF — Parsers](https://www.django-rest-framework.org/api-guide/parsers/)
+- [RFC 9110, §15.5 — коды 4xx](https://www.rfc-editor.org/rfc/rfc9110#section-15.5)

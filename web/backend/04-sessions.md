@@ -1,5 +1,7 @@
 # Сессии: память процесса или Redis
 
+Где хранить серверную сессию и как настроить её в Django и FastAPI. Проверял на Django 5.2 и Starlette 1.x.
+
 ## Как работает сессия
 
 1. Пользователь логинится → сервер генерирует случайный `session_id`.
@@ -19,7 +21,7 @@
 | Хранилище | Плюсы | Минусы |
 |---|---|---|
 | Память процесса (dict) | Быстро, ноль инфраструктуры | Рестарт = все разлогинены; у каждого воркера **своя** память — при 4 воркерах gunicorn/uvicorn сессия «то есть, то нет» |
-| Подписанная cookie | Без хранилища | Лимит ~4 КБ, **нельзя отозвать** на сервере, данные видны клиенту (подписаны, но не зашифрованы) |
+| Подписанная cookie | Без хранилища | Лимит ~4 КБ на cookie (минимум, который браузер обязан поддержать по RFC 6265), **нельзя отозвать** на сервере, данные видны клиенту (подписаны, но не зашифрованы) |
 | БД (PostgreSQL) | Надёжно | Запрос в БД на каждый HTTP-запрос, нужна чистка протухших |
 | **Redis** | Общая для всех воркеров и реплик, переживает деплой, TTL из коробки, мгновенный logout (`DEL`) | Ещё один сервис, нужна отказоустойчивость |
 
@@ -29,6 +31,8 @@
 
 Сессии встроены: `SessionMiddleware`, `request.session` — dict-подобный объект.
 По умолчанию хранятся в БД (`django.contrib.sessions.backends.db`).
+Значения по умолчанию: `SESSION_COOKIE_HTTPONLY=True`, `SESSION_COOKIE_SAMESITE="Lax"`, `SESSION_COOKIE_AGE` = 2 недели,
+а `SESSION_COOKIE_SECURE=False` — его в проде включаю явно.
 
 С Django 4.0 Redis-кеш встроен — `django-redis` не обязателен:
 
@@ -97,3 +101,12 @@ class RedisSessionMiddleware(BaseHTTPMiddleware):
 - **BFF** (токены Keycloak лежат на сервере, браузер знает только HttpOnly-cookie) → сессии в Redis нужны.
 
 Подробное сравнение: [паттерны авторизации в браузере](../../architecture/auth/browser-auth-patterns.md).
+
+## Источники
+
+- [Django — How to use sessions](https://docs.djangoproject.com/en/5.2/topics/http/sessions/)
+- [Django — Redis cache backend (с 4.0)](https://docs.djangoproject.com/en/5.2/topics/cache/#redis)
+- [Starlette — SessionMiddleware](https://starlette.dev/middleware/#sessionmiddleware)
+- [starsessions](https://github.com/alex-oleshkevich/starsessions)
+- [OWASP Session Management Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
+- [RFC 6265 — HTTP State Management (cookies)](https://www.rfc-editor.org/rfc/rfc6265#section-6.1)
