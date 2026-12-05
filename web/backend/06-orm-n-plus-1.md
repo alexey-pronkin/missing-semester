@@ -1,6 +1,7 @@
 # Проблема N+1 в ORM
 
 Не уязвимость, но главный убийца производительности API и частая причина «случайного DoS».
+Примеры — Django 5.2 и SQLAlchemy 2.x.
 
 ## Что происходит
 
@@ -48,13 +49,15 @@ stmt = (
 relationship(..., lazy="raise")
 ```
 
-В async SQLAlchemy ленивая загрузка вообще не работает (будет `MissingGreenlet`), поэтому явный `selectinload` обязателен.
+В async SQLAlchemy неявная ленивая загрузка не работает (будет `MissingGreenlet`), поэтому явный `selectinload` обязателен.
+Есть `AsyncAttrs` (с 2.0.13) и `await obj.awaitable_attrs.items`, но это та же загрузка по одной связи, N+1 она не лечит.
+С SQLAlchemy 2.1 `greenlet` больше не ставится автоматически: для async нужен `sqlalchemy[asyncio]` (проверил на 2.1.10).
 
 ## Как находить
 
 В Django нет встроенного «строгого режима». Инструменты:
 
-- **django-debug-toolbar** — число и текст SQL на страницу (для API — его panel или `django-silk`).
+- **django-debug-toolbar** — число и текст SQL на HTML-страницу; для JSON-API удобнее `django-silk` (пишет запросы и SQL каждого вызова в БД и показывает в своём UI).
 - **Тест на число запросов** — лучший страж от регрессий:
 
   ```python
@@ -72,3 +75,11 @@ relationship(..., lazy="raise")
 
 Эндпоинт без лимита пагинации + N+1 = один запрос `?limit=100000` кладёт базу.
 Всегда ограничивайте `limit` (например, `le=100`) — см. [чеклист](../../security/appsec/README.md).
+
+## Источники
+
+- [Django — `select_related`](https://docs.djangoproject.com/en/5.2/ref/models/querysets/#select-related), [`prefetch_related`](https://docs.djangoproject.com/en/5.2/ref/models/querysets/#prefetch-related)
+- [Django — Database access optimization](https://docs.djangoproject.com/en/5.2/topics/db/optimization/)
+- [SQLAlchemy 2.0 — Relationship Loading Techniques](https://docs.sqlalchemy.org/en/20/orm/queryguide/relationships.html)
+- [SQLAlchemy — Asyncio: implicit IO](https://docs.sqlalchemy.org/en/20/orm/extensions/asyncio.html#preventing-implicit-io-when-using-asyncsession)
+- [pytest-django — `django_assert_num_queries`](https://pytest-django.readthedocs.io/en/latest/helpers.html#django-assert-num-queries)

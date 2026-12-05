@@ -44,7 +44,7 @@ def update_me(request, payload: UserUpdateIn):
 
 | `extra=` | Что будет с `"is_admin": true` |
 |---|---|
-| `"ignore"` (по умолчанию в Pydantic и Ninja `Schema`) | Поле молча отброшено, атака не сработает, но клиент не узнает об ошибке |
+| `"ignore"` (по умолчанию в Pydantic 2 и Ninja `Schema` — проверил на Ninja 1.8) | Поле молча отброшено, атака не сработает, но клиент не узнает об ошибке |
 | `"forbid"` | 422, тип ошибки `extra_forbidden`, видно и клиенту, и в логах |
 | `"allow"` | Поле попадёт в модель, это **опасно** при `**payload.model_dump()` |
 
@@ -121,3 +121,5 @@ def get_user(request, user_id: int): ...
 - [OWASP API3:2023 Broken Object Property Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa3-broken-object-property-level-authorization/)
 - [OWASP Cheat Sheet: Mass Assignment](https://cheatsheetseries.owasp.org/cheatsheets/Mass_Assignment_Cheat_Sheet.html)
 - [Pydantic: extra attributes](https://docs.pydantic.dev/latest/concepts/models/#extra-data)
+- [DRF — `read_only_fields`](https://www.django-rest-framework.org/api-guide/serializers/#specifying-read-only-fields)
+- [Django — ModelForm: selecting the fields to use](https://docs.djangoproject.com/en/5.2/topics/forms/modelforms/#selecting-the-fields-to-use)

@@ -155,7 +155,7 @@ def approve_invoice(repo: InvoiceRepo, invoice_id: int, user: UserContext) -> In
 (пример — общий пакет авторизации [auth_core](../../architecture/auth/rbac-auth-core.md) с портом `LocalPermissionProvider`).
 Для CRUD — избыточно: много шаблонного кода.
 
-Книга: [Cosmic Python (Architecture Patterns with Python)](https://www.cosmicpython.com/).
+Книга: [Cosmic Python (Architecture Patterns with Python)](https://www.cosmicpython.com/), Percival и Gregory, O'Reilly 2020; онлайн-версия бесплатна.
 
 ## Что выбрать
 
@@ -165,3 +165,11 @@ def approve_invoice(repo: InvoiceRepo, invoice_id: int, user: UserContext) -> In
 | FastAPI | `router` → `service` → `repository` → `models` |
 | Django + Ninja | `api.py` → `services.py` + `selectors.py` → `models.py` |
 | Сложное ядро / несколько фреймворков | Hexagonal для этого ядра, не для всего проекта |
+
+## Источники
+
+- [HackSoft Django Styleguide](https://github.com/HackSoftware/Django-Styleguide)
+- [fastapi-best-practices](https://github.com/zhanymkanov/fastapi-best-practices)
+- [Cosmic Python (Architecture Patterns with Python)](https://www.cosmicpython.com/)
+- [SQLAlchemy 2.0 — ORM Querying Guide](https://docs.sqlalchemy.org/en/20/orm/queryguide/)
+- [Django — `transaction.on_commit`](https://docs.djangoproject.com/en/5.2/topics/db/transactions/#performing-actions-after-commit)

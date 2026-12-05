@@ -6,7 +6,8 @@ OpenAPI-схема — **контракт** между бэкендом и фр�
 
 ## 1. Короткий осмысленный `operationId`
 
-Из него генераторы берут имена функций и хуков.
+Из него генераторы берут имена функций и хуков. По умолчанию он длинный: FastAPI склеивает имя функции, путь и метод
+(`list_invoices_api_v1_invoices_get`), Ninja — модуль и имя функции (`billing_api_list_invoices`). Проверил на FastAPI 0.165 и Ninja 1.8.
 
 ```python
 # Django Ninja — точечно
@@ -15,7 +16,7 @@ def list_invoices(request): ...
 
 # Django Ninja — глобально: operationId = имя функции в camelCase
 class MyNinjaAPI(NinjaAPI):
-    def get_operation_id(self, operation) -> str:
+    def get_openapi_operation_id(self, operation) -> str:
         name = operation.view_func.__name__              # list_invoices
         head, *tail = name.split("_")
         return head + "".join(w.title() for w in tail)   # listInvoices
@@ -41,7 +42,7 @@ app = FastAPI(generate_unique_id_function=generate_unique_id)
 
 ## 3. Описывать все ответы, включая ошибки
 
-По умолчанию задокументированы только 200 и 422. Единая схема ошибки + явные коды:
+FastAPI по умолчанию документирует только успешный ответ и 422 (если у ручки есть параметры), Ninja — только объявленные в `response`. Единая схема ошибки + явные коды:
 
 ```python
 class ErrorOut(Schema):
@@ -63,7 +64,8 @@ def get_invoice(request, invoice_id: int): ...
 ```
 
 Стандарт формата ошибок — [RFC 9457 Problem Details](https://www.rfc-editor.org/rfc/rfc9457)
-(`type`, `title`, `status`, `detail`); так из коробки делает Huma в Go.
+(июль 2023, заменил RFC 7807): поля `type`, `title`, `status`, `detail`, `instance`, тип `application/problem+json`.
+Так из коробки делает Huma в Go.
 
 ## 4. Разные схемы под разные задачи
 
@@ -93,12 +95,15 @@ def get_invoice(request, invoice_id: int): ...
 - run: python manage.py export_openapi_schema --output openapi.json   # Ninja
 # или: python -c "import json; from app.main import app; print(json.dumps(app.openapi()))" > openapi.json
 - run: npx @redocly/cli lint openapi.json
-- run: npx oasdiff breaking main-openapi.json openapi.json --fail-on ERR   # ломающие изменения
+- run: docker run --rm -v "$PWD:/specs" tufin/oasdiff breaking /specs/main-openapi.json /specs/openapi.json --fail-on ERR
 - run: npx orval                                                          # фронт собирается?
 ```
 
 - Коммитить `openapi.json` в репозиторий — ревью видит изменения контракта в diff.
 - `oasdiff breaking` ловит удалённые поля, сменённые типы, новые обязательные параметры.
+- oasdiff — Go-утилита (Docker, `brew install oasdiff`, `go install github.com/oasdiff/oasdiff@latest`,
+  GitHub Action `oasdiff/oasdiff-action`). **Не** `npx oasdiff`: пакет `oasdiff` в npm — заглушка npm security
+  (`0.0.1-security`), а не этот инструмент.
 
 ## 7. Прод
 
@@ -116,3 +121,11 @@ def get_invoice(request, invoice_id: int): ...
 - [ ] единая пагинация с лимитом
 - [ ] схема в репо + lint + breaking-diff в CI
 - [ ] docs закрыты на проде
+
+## Источники
+
+- [OpenAPI Specification 3.1](https://spec.openapis.org/oas/v3.1.0)
+- [FastAPI — Generating SDKs (operationId)](https://fastapi.tiangolo.com/advanced/generate-clients/)
+- [Django Ninja — OpenAPI operationId](https://django-ninja.dev/guide/openapi/)
+- [RFC 9457 — Problem Details for HTTP APIs](https://www.rfc-editor.org/rfc/rfc9457)
+- [oasdiff](https://github.com/oasdiff/oasdiff), [Redocly CLI](https://redocly.com/docs/cli/)

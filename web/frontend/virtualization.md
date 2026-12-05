@@ -51,10 +51,12 @@ export function computeWindow({ count, rowHeight, viewportHeight, scrollTop, ove
 Библиотеки делают так же, только высоты сначала **оценивают**, а после рендера **замеряют** (`ResizeObserver`) и уточняют.
 
 ```bash
-cd examples/virtualization && node --test   # Node ≥ 23.6 запускает .ts без сборки
+cd examples/virtualization && node --test   # Node ≥ 22.18 / 23.6 запускает .ts без флагов (type stripping)
 ```
 
 ## TanStack Virtual в React
+
+Примеры — для `@tanstack/react-virtual` v3.
 
 ```tsx
 import { useRef } from 'react';
@@ -160,7 +162,7 @@ useEffect(() => {
 | Не работает Ctrl+F | Браузер ищет только по существующим DOM-узлам | Свой поиск: фильтр на бэкенде или по массиву + `scrollToIndex` |
 | Прыгает скроллбар | Высоты строк разные, оценка неточна | `measureElement`, хорошая `estimateSize`, по возможности фиксированная высота |
 | Сбрасывается состояние строки | При уходе из окна компонент размонтируется | Хранить состояние выше (по id строки) или в сторе |
-| Доступность (a11y) | Скринридер не видит всех строк | `role="grid"`, `aria-rowcount`, `aria-rowindex` |
+| Доступность (a11y) | Скринридер не видит всех строк | `role="grid"`/`table`, `aria-rowcount` (полное число строк), `aria-rowindex` у каждой (с 1) |
 | Липкие заголовки, группы | Позиционирование абсолютное | Поддержка в библиотеке (`rangeExtractor` в TanStack Virtual) или готовые компоненты (react-virtuoso) |
 | Печать / экспорт | В DOM не всё | Экспорт с бэкенда (CSV/XLSX) |
 | Скролл к элементу по якорю | Элемента нет в DOM | `virtualizer.scrollToIndex(i)` |
@@ -171,11 +173,15 @@ useEffect(() => {
 |---|---|---|
 | **TanStack Virtual** | Headless, лёгкая, вертикаль/горизонталь/грид, динамические высоты, стыкуется с TanStack Table | Разметку и стили пишешь сам |
 | **react-virtuoso** | Готовые компоненты: разные высоты, группы, чаты (скролл снизу), infinite из коробки | Больше по размеру, меньше контроля над разметкой |
-| **react-window** | Маленькая и быстрая | Исторически заточена под фиксированные размеры строк |
+| **react-window** | Маленькая и быстрая; v2 (2025) переписана на хуки, есть `useDynamicRowHeight` | v1 была заточена под фиксированные размеры строк |
 | Готовые гриды (AG Grid, MUI DataGrid) | Виртуализация встроена | Привязка к их API и дизайну |
 
 ## Источники
 
 - [TanStack Virtual](https://tanstack.com/virtual/latest)
 - [react-virtuoso](https://virtuoso.dev/)
-- [web.dev — Virtualize large lists](https://web.dev/articles/virtualize-long-lists-react-window)
+- [TanStack Virtual — Virtualizer API](https://tanstack.com/virtual/latest/docs/api/virtualizer)
+- [react-window](https://github.com/bvaughn/react-window)
+- [web.dev — Virtualize large lists with react-window](https://web.dev/articles/virtualize-long-lists-react-window)
+- [WAI-ARIA — `aria-rowcount`](https://www.w3.org/TR/wai-aria-1.2/#aria-rowcount)
+- [Node.js — Running TypeScript natively](https://nodejs.org/en/learn/typescript/run-natively)

@@ -1,6 +1,6 @@
 # Общая библиотека авторизации: JWT + Casbin + локальные роли
 
-Код рабочий и покрыт тестами: [examples/auth_core](examples/auth_core).
+Код рабочий и покрыт тестами: [examples/auth_core](examples/auth_core) (PyJWT 2.15, pycasbin, FastAPI 0.165, Ninja 1.8).
 
 ## Задача
 
@@ -79,7 +79,7 @@ user = validator.validate(token)     # TokenError при любой пробле
 
 Внутри:
 
-- `PyJWKClient` скачивает JWKS, кеширует ключи и сам перекачивает при ротации (новый `kid`);
+- `PyJWKClient` скачивает JWKS, кеширует набор ключей (5 минут по умолчанию) и сам перекачивает при ротации (новый `kid`, не чаще раза в 30 с);
 - `algorithms=["RS256"]` — белый список, `alg` из заголовка токена не доверяем;
 - проверяются `iss`, `aud`, `exp`, обязательные claims;
 - роли собираются из `realm_access.roles` и `resource_access[client_id].roles`.
@@ -216,7 +216,7 @@ TTL — компромисс: чем больше, тем дольше живу�
 |---|---|---|
 | Множества ролей (`user.roles & {"admin"}`) | Ролей мало, все в токене, нет доменов | Не масштабируется, логика размазана по `if` |
 | **pycasbin** (этот пример) | RBAC с доменами и иерархией, ABAC-условия, одинаково в Python / Go / Rust | Свой DSL, сложные ABAC-матчеры трудно отлаживать |
-| **Oso** | Правила на языке Polar рядом с кодом, фильтрация списков (data filtering) | Открытая библиотека устарела, развивается облачный Oso Cloud |
+| **Oso** | Правила на языке Polar рядом с кодом, фильтрация списков (data filtering) | Открытая библиотека объявлена устаревшей (декабрь 2023), развивается облачный Oso Cloud |
 | **Cerbos** | Отдельный PDP-сервис, политики в YAML, аудит, тестирование политик | Ещё один сервис, сетевой вызов |
 | **OpenFGA / SpiceDB** (ReBAC, Zanzibar) | Права через связи: папки, команды, шаринг документов, миллионы объектов | Нужно синхронизировать связи в отдельное хранилище |
 | **OPA (Rego)** | Единые политики для инфраструктуры и API (Kubernetes, Envoy) | Rego непривычен, для бизнес-прав тяжеловат |
@@ -235,3 +235,12 @@ TTL — компромисс: чем больше, тем дольше живу�
 invoice = get_object_or_404(Invoice, id=invoice_id)
 ensure_can(checker, request, f"project:{invoice.project_id}", "invoices", "read")
 ```
+
+## Источники
+
+- [Casbin — Supported models (RBAC with domains)](https://casbin.org/docs/rbac-with-domains)
+- [pycasbin](https://github.com/casbin/pycasbin)
+- [PyJWT — PyJWKClient](https://pyjwt.readthedocs.io/en/stable/api.html#jwt.PyJWKClient)
+- [Keycloak — Audience support](https://www.keycloak.org/docs/latest/server_admin/#audience-support)
+- [OpenFGA](https://openfga.dev/), [SpiceDB](https://authzed.com/spicedb), [Cerbos](https://www.cerbos.dev/), [OPA](https://www.openpolicyagent.org/)
+- [Oso (open source, deprecated)](https://github.com/osohq/oso)

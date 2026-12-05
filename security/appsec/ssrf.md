@@ -20,7 +20,7 @@ OWASP API Top 10 (2023): **API7**.
 | Цель | Адрес |
 |---|---|
 | Сервисы на самом сервере | `http://127.0.0.1:8000/admin`, `http://localhost:6379` (Redis), `:9200` (Elasticsearch) |
-| Метаданные облака (ключи IAM!) | `http://169.254.169.254/latest/meta-data/` (AWS, а также GCP и Azure на том же адресе) |
+| Метаданные облака (ключи IAM!) | `http://169.254.169.254/latest/meta-data/` (AWS); тот же IP у GCP (`metadata.google.internal`, нужен заголовок `Metadata-Flavor: Google`) и Azure (заголовок `Metadata: true`). Обязательный заголовок спасает, если атакующий управляет только URL, но не если он может задать и заголовки |
 | Внутренняя сеть | `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, сервисы Kubernetes `*.svc.cluster.local` |
 | Другие схемы | `file:///etc/passwd`, `gopher://` (сырые TCP-команды в Redis), `dict://` |
 
@@ -91,6 +91,9 @@ def validate_url(url: str, allowed_hosts: set[str] | None = None) -> tuple[str, 
 В `httpx` это делается своим transport. Проще и надёжнее вынести исходящие запросы в egress-прокси,
 который выполняет ту же проверку на своей стороне.
 
+Развёртка `ipv4_mapped` нужна для старых патч-версий Python: в актуальных (проверил 3.11.18, 3.12.12, 3.13.11, 3.14.10)
+`ipaddress.ip_address("::ffff:127.0.0.1").is_loopback` уже `True`, но явная проверка не мешает.
+
 Тесты ([test_ssrf_guard.py](examples/test_ssrf_guard.py)) подменяют `socket.getaddrinfo` через `monkeypatch`
 и проверяют: публичный адрес проходит; `127.0.0.1`, `169.254.169.254`, домен с A-записью на метаданные,
 `10.x`, смешанные A-записи, `::1`, `fd00::1`, `fe80::1`, `::ffff:127.0.0.1`, `0.0.0.0` блокируются;
@@ -106,3 +109,6 @@ uv run --no-project --with pytest pytest -q -p no:cacheprovider
 - [OWASP API7:2023 Server Side Request Forgery](https://owasp.org/API-Security/editions/2023/en/0xa7-server-side-request-forgery/)
 - [OWASP SSRF Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Server_Side_Request_Forgery_Prevention_Cheat_Sheet.html)
 - [AWS: IMDSv2](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/configuring-instance-metadata-service.html)
+- [GCP: VM metadata](https://cloud.google.com/compute/docs/metadata/querying-metadata)
+- [Azure: Instance Metadata Service](https://learn.microsoft.com/en-us/azure/virtual-machines/instance-metadata-service)
+- [Python — `ipaddress`](https://docs.python.org/3/library/ipaddress.html)

@@ -1,7 +1,7 @@
 # Ловушки валидации JWT (Keycloak и не только)
 
 Атаки проверены тестами в
-[auth_core/test_security.py](../../architecture/auth/examples/auth_core/test_security.py).
+[auth_core/test_security.py](../../architecture/auth/examples/auth_core/test_security.py) (PyJWT 2.15).
 
 JWT = `base64url(header).base64url(payload).signature`. Подпись гарантирует **целостность**, но не **секретность**:
 payload может прочитать кто угодно.
@@ -30,7 +30,7 @@ payload = jwt.decode(
 | Не проверяется `iss` | Подходят токены из другого realm или стенда (dev-токен на проде) | `issuer=` точный URL realm |
 | `alg` берётся из заголовка токена | **`alg: none`**: токен без подписи принимается | `algorithms=["RS256"]` явно |
 | То же | **Key confusion**: атакующий подписывает HS256, используя **публичный** RSA-ключ как HMAC-секрет | Белый список только асимметричных алгоритмов; ключ привязан к алгоритму |
-| `verify_signature=False` или `jwt.get_unverified_claims` в проде | Токен можно подделать целиком | Без подписи читать только `kid` из заголовка |
+| `options={"verify_signature": False}` (PyJWT) или `jwt.get_unverified_claims` (python-jose) в проде | Токен можно подделать целиком | Без подписи читать только заголовок (`jwt.get_unverified_header` → `kid`) |
 | Нет `exp` или он большой | Украденный токен живёт сутками | `require: ["exp"]`, access token на 5–15 минут |
 | Секреты в payload | Payload всего лишь base64: виден в логах, браузере, прокси | Только идентификаторы и роли; секреты никогда |
 | Ключ RSA зашит в код | Ротация ключей в Keycloak ломает прод | JWKS + кеш по `kid` |
@@ -53,8 +53,10 @@ jwks = PyJWKClient(f"{issuer}/protocol/openid-connect/certs", cache_keys=True)
 key = jwks.get_signing_key_from_jwt(token).key   # кеш; при неизвестном kid перекачает JWKS
 ```
 
-- Не ходить за JWKS на каждый запрос: кеш с TTL.
+- Не ходить за JWKS на каждый запрос: кеш с TTL. В `PyJWKClient` набор ключей кешируется по умолчанию
+  (`cache_jwk_set=True`, `lifespan=300` с), `cache_keys=True` добавляет LRU-кеш ключей по `kid`.
 - Неизвестный `kid` перекачивает JWKS, но с ограничением частоты (иначе мусорные `kid` устроят DoS Keycloak).
+  В PyJWT 2.15 это встроено: принудительное обновление не чаще раза в `cooldown_duration=30` с.
 - `jku` и `x5u` из заголовка токена **игнорировать**: URL ключей задаётся конфигом, а не токеном.
 
 ## Отзыв токенов (revocation)
@@ -86,7 +88,8 @@ def revoke(payload) -> None:
 
 ## Источники
 
+- [RFC 7519: JSON Web Token](https://www.rfc-editor.org/rfc/rfc7519)
 - [RFC 8725: JWT Best Current Practices](https://www.rfc-editor.org/rfc/rfc8725)
-- [PyJWT docs](https://pyjwt.readthedocs.io/)
-- [OWASP JWT Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html)
+- [PyJWT docs](https://pyjwt.readthedocs.io/), [PyJWKClient](https://pyjwt.readthedocs.io/en/stable/api.html#jwt.PyJWKClient)
+- [OWASP JWT Cheat Sheet (примеры на Java, принципы общие)](https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html)
 - [RFC 7662: Token Introspection](https://www.rfc-editor.org/rfc/rfc7662)

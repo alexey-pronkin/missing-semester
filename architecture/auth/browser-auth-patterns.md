@@ -3,9 +3,10 @@
 Стек для примеров: React (SPA) + Keycloak + Python-бэкенд (FastAPI / Django Ninja).
 Главный вопрос — **где живут токены** и что украдёт злоумышленник при XSS.
 
-Эти паттерны описаны в черновике IETF
-[OAuth 2.0 for Browser-Based Applications](https://datatracker.ietf.org/doc/draft-ietf-oauth-browser-based-apps/)
-(`draft-ietf-oauth-browser-based-apps`): *Backend For Frontend*, *Token-Mediating Backend*, *Browser-based OAuth Client*.
+Эти паттерны описаны в [RFC 10017 «OAuth 2.0 for Browser-Based Applications»](https://www.rfc-editor.org/rfc/rfc10017)
+(BCP 212, август 2026; до публикации — черновик `draft-ietf-oauth-browser-based-apps`, последняя версия -27):
+*Backend For Frontend*, *Token-Mediating Backend*, *Browser-based OAuth Client*.
+Implicit grant, Password grant и OAuth-flow в Service Worker RFC прямо не рекомендует.
 
 ## 1. SPA + Direct JWT (браузер — OAuth-клиент)
 
@@ -30,6 +31,7 @@ sequenceDiagram
 - **Плюсы:** бэкенд stateless, Redis не нужен, нет CSRF (браузер сам не прикладывает `Authorization`).
 - **Минусы:** XSS (зависимость из npm, `dangerouslySetInnerHTML`) читает токены из памяти или `localStorage`
   и отправляет злоумышленнику. Даже если токен только в памяти — вредоносный JS может сам вызвать API или запустить новый flow.
+- RFC 10017 (§6.3) не рекомендует этот вариант для бизнес-приложений, чувствительных данных и персональных данных.
 - Хранение: в памяти безопаснее `localStorage`, но F5 стирает токен → silent refresh (iframe с `prompt=none` ломается
   из-за блокировки third-party cookies) или refresh token с ротацией.
 
@@ -136,8 +138,9 @@ CSRF — чужой сайт заставляет браузер отправи�
 1. **`SameSite=Lax`** (или `Strict`) — cookie не уходит в кросс-сайтовых POST / fetch. Основная защита, но не единственная:
    поддомены считаются same-site, `Lax` пропускает GET-навигацию (поэтому GET не должен менять состояние).
 2. **CSRF-токен** (double submit): сервер кладёт случайный токен в cookie, читаемую JS (`csrftoken`), фронт дублирует его
-   в заголовке `X-CSRFToken`, сервер сравнивает. Так работает встроенный `CsrfViewMiddleware` в Django
-   (в Ninja — `NinjaAPI(csrf=True)` / `django_auth` проверяет CSRF).
+   в заголовке `X-CSRFToken`, сервер сравнивает. Так работает встроенный `CsrfViewMiddleware` в Django.
+   В Ninja 1.x CSRF включается сам для cookie-аутентификации (`django_auth`, `APIKeyCookie(csrf=True)` по умолчанию);
+   параметра `NinjaAPI(csrf=True)` из 0.x больше нет — проверил на Ninja 1.8, он даёт `TypeError`.
 3. **Кастомный заголовок** (`X-Requested-With: XMLHttpRequest`): кросс-доменный запрос с нестандартным заголовком требует
    CORS preflight, который чужой сайт не пройдёт при строгом CORS.
 4. **Проверка `Origin` / `Sec-Fetch-Site`** на мутирующих запросах.
@@ -146,10 +149,18 @@ CSRF — чужой сайт заставляет браузер отправи�
 ## Что выбрать
 
 - **BFF + Redis** — корпоративные системы, SSO через Keycloak (в том числе Kerberos), требования безопасности к XSS,
-  Django со встроенными сессиями. Это рекомендация IETF-черновика для чувствительных приложений.
+  Django со встроенными сессиями. Для бизнес-приложений, чувствительных и персональных данных RFC 10017 «настоятельно рекомендует» именно BFF.
 - **SPA + JWT (PKCE, токен в памяти)** — небольшой проект, публичное API для многих клиентов, нужен быстрый старт.
 - **Split token** — нужен stateless-бэкенд, но refresh token в JS держать не хочется.
 - **API Gateway** — много сервисов, есть платформенная команда.
 
 Независимо от выбора: короткий access token, ротация refresh token, строгая проверка `aud`/`iss`/`alg` —
 см. [ловушки JWT](../../security/appsec/jwt-pitfalls.md).
+
+## Источники
+
+- [RFC 10017 — OAuth 2.0 for Browser-Based Applications](https://www.rfc-editor.org/rfc/rfc10017)
+- [RFC 9700 — OAuth 2.0 Security BCP](https://www.rfc-editor.org/rfc/rfc9700)
+- [OWASP CSRF Prevention Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
+- [Django — CSRF protection](https://docs.djangoproject.com/en/5.2/ref/csrf/)
+- [oauth2-proxy](https://oauth2-proxy.github.io/oauth2-proxy/), [nginx `auth_request`](https://nginx.org/en/docs/http/ngx_http_auth_request_module.html)

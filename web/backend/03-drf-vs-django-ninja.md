@@ -1,5 +1,7 @@
 # DRF vs Django Ninja (и как мигрировать)
 
+Сравниваю DRF 3.18 и Django Ninja 1.8 (на них же гоняются тесты в [examples/django_drf_ninja](examples/django_drf_ninja)).
+
 ## Одно и то же?
 
 Задача одна: REST API поверх Django (принять запрос → провалидировать → сходить в ORM → отдать JSON + документация).
@@ -10,7 +12,7 @@
 | Стиль | Классы: `APIView`, `ViewSet`, `Router` | Функции + аннотации типов (стиль FastAPI) |
 | Схемы/валидация | `Serializer`, `ModelSerializer` | Pydantic: `Schema`, `ModelSchema` |
 | Скорость | Ниже: тяжёлые сериализаторы | Выше: pydantic-core на Rust |
-| async | Частично | `async def` из коробки (+ async ORM Django) |
+| async | Нет: view синхронные, async — через сторонний `adrf` | `async def` из коробки (+ async ORM Django) |
 | OpenAPI | Сторонний пакет (`drf-spectacular`) | Встроено: `/api/docs` |
 | Content-Type | Строго: парсеры, 415 | Не проверяет (см. [Content-Type](02-content-type.md)) |
 | Экосистема | Огромная: simplejwt, django-filter, djoser, guardian | Меньше, но код проще писать самому |
@@ -125,9 +127,13 @@ urlpatterns = [
 | `pagination_class` | `@paginate(PageNumberPagination)` |
 | `django-filter` `FilterSet` | `FilterSchema` + `filters: Query[MyFilter]` |
 | `drf-spectacular` | встроенный `/docs` |
+| `@action(detail=True)` | отдельная функция с явным путём |
 | `APIException` | `HttpError(status, msg)` / `@api.exception_handler` |
 
 ## Источники
 
 - [Django Ninja docs](https://django-ninja.dev/)
 - [Django REST Framework](https://www.django-rest-framework.org/)
+- [DRF — ViewSets](https://www.django-rest-framework.org/api-guide/viewsets/)
+- [adrf — async для DRF](https://github.com/em1208/adrf)
+- [drf-spectacular](https://drf-spectacular.readthedocs.io/)

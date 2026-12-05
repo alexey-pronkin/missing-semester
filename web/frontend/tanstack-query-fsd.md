@@ -1,6 +1,7 @@
 # TanStack Query в архитектуре FSD
 
 Как разложить [TanStack Query](tanstack.md) по слоям [FSD](fsd.md) и не нарушить правило импортов.
+Код написан под TanStack Query v5 и axios 1.x.
 
 Коротко:
 
@@ -202,7 +203,7 @@ export const CreateInvoiceButton = () => {
 };
 ```
 
-Благодаря `.queryKey` у `queryOptions` ключ типизирован: `setQueryData` проверит, что кладём `Invoice`.
+Благодаря `.queryKey` у `queryOptions` ключ типизирован (`DataTag`): `setQueryData` проверит, что кладём `Invoice`.
 
 ## 4. `widgets` и `pages`: только композиция
 
@@ -318,5 +319,14 @@ export const apiClient = axios.create({
 ```
 
 Токенов в JS нет вообще. Нужна защита от CSRF: `SameSite=Lax/Strict` + CSRF-заголовок
-(axios сам скопирует cookie `csrftoken` в заголовок для same-origin запросов).
+(axios сам скопирует cookie `csrftoken` в заголовок, но только для same-origin запросов: так с axios 1.6.0,
+после CVE-2023-45857; для другого origin нужен явный `withXSRFToken: true`).
 На 401 — редирект на `/auth/login` бэкенда, а не refresh в браузере.
+
+## Источники
+
+- [TanStack Query — Query Options](https://tanstack.com/query/latest/docs/framework/react/guides/query-options)
+- [TanStack Query — Query Keys](https://tanstack.com/query/latest/docs/framework/react/guides/query-keys)
+- [TkDodo — Effective React Query Keys](https://tkdodo.eu/blog/effective-react-query-keys)
+- [FSD — TanStack Query](https://feature-sliced.design/docs/guides/tech/with-react-query)
+- [axios — Request Config (`withXSRFToken`)](https://axios-http.com/docs/req_config)

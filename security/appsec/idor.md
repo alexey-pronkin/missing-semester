@@ -23,7 +23,7 @@ GET /api/invoices/106   -> чужой счёт, сервер его отдал
 | Вид | Пример |
 |---|---|
 | Горизонтальный | Обычный пользователь читает профиль или чек другого обычного пользователя |
-| Вертикальный | Обычный пользователь через подмену `id` вызывает объект или действие админа |
+| Вертикальный | Обычный пользователь через подмену `id` вызывает объект или действие админа (доступ к функции целиком — это уже API5:2023 BFLA) |
 | В пути | `/invoices/{id}` |
 | В query | `/reports?account_id=42` |
 | В теле | `POST /orders {"user_id": 7, "company_id": 3}`: создать заказ от имени чужой компании |
@@ -104,7 +104,8 @@ class InvoiceViewSet(viewsets.ModelViewSet):
    ```
 
    Ролевая модель на Casbin с ролями из токена и локальной БД описана в [auth_core](../../architecture/auth/rbac-auth-core.md).
-4. **Мультитенантность.** Фильтр `tenant_id` вешать глобально: Postgres Row-Level Security,
+4. **Мультитенантность.** Фильтр `tenant_id` вешать глобально: Postgres Row-Level Security
+   (`CREATE POLICY ... USING (tenant_id = current_setting('app.tenant_id')::int)`, есть с PostgreSQL 9.5),
    базовый менеджер, middleware с `contextvars`.
 
 ### UUID — не защита
@@ -146,3 +147,5 @@ def test_cannot_touch_foreign_invoice(client_alice, invoice_of_bob, method, url)
 
 - [OWASP API1:2023 Broken Object Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/)
 - [OWASP Cheat Sheet: IDOR Prevention](https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html)
+- [OWASP API5:2023 Broken Function Level Authorization](https://owasp.org/API-Security/editions/2023/en/0xa5-broken-function-level-authorization/)
+- [PostgreSQL — Row Security Policies](https://www.postgresql.org/docs/current/ddl-rowsecurity.html)

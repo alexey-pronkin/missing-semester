@@ -19,7 +19,8 @@ Keycloak — open-source Identity Provider: SSO, OIDC / OAuth 2.0 / SAML, фед
 | Introspect | `/protocol/openid-connect/token/introspect` | «Токен ещё жив?» (для confidential-клиентов) |
 | Logout | `/protocol/openid-connect/logout` | Завершить SSO-сессию |
 
-> Старые версии Keycloak (до 17, WildFly) имели префикс `/auth`: `https://kc/auth/realms/<realm>`.
+> Старые версии Keycloak (до 17, дистрибутив на WildFly) имели префикс `/auth`: `https://kc/auth/realms/<realm>`.
+> С Keycloak 17 (февраль 2022, Quarkus) префикса нет; вернуть его можно опцией `--http-relative-path=/auth`.
 
 ### Что лежит в access token
 
@@ -171,7 +172,8 @@ setspn -L svc-app        # проверить, что SPN привязан и н
 ```bash
 kadmin -q "addprinc -randkey HTTP/app.corp.local@CORP.LOCAL"
 kadmin -q "ktadd -k /etc/app.keytab HTTP/app.corp.local@CORP.LOCAL"
-# внимание: ktadd генерирует НОВЫЙ ключ (KVNO+1) — старые keytab-ы этого принципала станут невалидны
+# внимание: ktadd генерирует НОВЫЙ ключ (KVNO+1) — старые keytab-ы этого принципала станут невалидны;
+# выгрузить текущий ключ без смены можно только локально на KDC: kadmin.local -q "ktadd -norandkey -k ..." 
 ```
 
 **ktutil** — собрать keytab из известного пароля (не меняя ключ в KDC):
@@ -182,6 +184,10 @@ ktutil:  addent -password -p HTTP/app.corp.local@CORP.LOCAL -k 3 -e aes256-cts-h
 ktutil:  wkt app.keytab
 ktutil:  quit
 ```
+
+`-k` — KVNO, он должен совпадать с KVNO в KDC (для AD — атрибут `msDS-KeyVersionNumber` учётки).
+AES-ключ зависит от соли, а у AD она не такая, как MIT строит по умолчанию из имени принципала.
+В MIT krb5 1.17+ есть `addent -password -p ... -k 3 -f`: соль и enctype ktutil спросит у KDC.
 
 ### Проверка
 
@@ -246,7 +252,19 @@ AUTHENTICATION_BACKENDS = ["django.contrib.auth.backends.RemoteUserBackend"]
 | `Server not found in Kerberos database` | SPN не зарегистрирован или зарегистрирован на другое имя хоста |
 | SPN mismatch / `Wrong principal in request` | Клиент строит SPN по каноническому имени из **DNS**: CNAME → A-запись, reverse DNS (PTR). Keytab должен быть на это каноническое имя |
 | Дубли SPN | Один SPN на двух учётках → тикеты не расшифровываются (`setspn -X`) |
-| `Clock skew too great` | Расхождение времени больше 5 минут — нужен NTP на сервере |
+| `Clock skew too great` | Расхождение времени больше 5 минут (`clockskew` в `krb5.conf` по умолчанию 300 с) — нужен NTP на сервере |
 | `Decrypt integrity check failed` / `Key version mismatch` | Сменили пароль учётки или сделали новый `ktadd` → KVNO в keytab устарел |
 | Не тот enctype | В keytab только RC4, а домен требует AES (или наоборот); флаги учётки «supports AES 128/256» |
 | Работает с ПК, не работает из контейнера | В контейнере нет `krb5.conf` / DNS домена / синхронного времени |
+
+## Источники
+
+- [Keycloak — Server Administration Guide](https://www.keycloak.org/docs/latest/server_admin/) (OIDC endpoints, Audience mapper, Kerberos)
+- [Keycloak — Securing apps: OIDC endpoints](https://www.keycloak.org/securing-apps/oidc-layers)
+- [Keycloak 17 — migration to Quarkus (без `/auth`)](https://www.keycloak.org/migration/migrating-to-quarkus)
+- [mozilla-django-oidc](https://mozilla-django-oidc.readthedocs.io/)
+- [MIT Kerberos — ktutil](https://web.mit.edu/kerberos/krb5-latest/doc/admin/admin_commands/ktutil.html), [kadmin](https://web.mit.edu/kerberos/krb5-latest/doc/admin/admin_commands/kadmin_local.html)
+- [Microsoft — ktpass](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/ktpass), [setspn](https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/setspn)
+- [mod_auth_gssapi](https://github.com/gssapi/mod_auth_gssapi)
+- [Django — Authentication using `REMOTE_USER`](https://docs.djangoproject.com/en/5.2/howto/auth-remote-user/)
+- [RFC 4559 — SPNEGO для HTTP](https://www.rfc-editor.org/rfc/rfc4559)
