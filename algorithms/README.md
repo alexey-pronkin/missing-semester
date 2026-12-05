@@ -1,7 +1,44 @@
-algos/ for algorithms
-alorithm.algo has markdown plus code in cpp, python and rust
-algorithm.test has perfomance tests and sanity checks for the algorithm. output goes to cpp/ python/ rust/ folders
+# Алгоритмы
 
+Задачи и классические алгоритмы. У каждой темы есть код с тестами на корректность
+(краевые случаи + сравнение с перебором на случайных входах) и бенчмарк, который сравнивает
+разные подходы к одной задаче на реальном железе. Асимптотика говорит, как растёт время,
+а замер — с какого n это начинает иметь значение.
 
-TODO:
-make perfomance testing on 1 core CPU like arm.
+| Заметка | О чём | Пример |
+|---|---|---|
+| [n-sum](problems/n-sum.md) | 2Sum, 3Sum, 4Sum: перебор, хеш-таблица, два указателя, k-Sum | [n_sum](examples/n_sum) |
+| [Серии и скользящее окно](problems/sliding-window.md) | самая длинная серия, окно «не больше одного нуля» (LeetCode 1446, 485, 1493) | [sliding_window](examples/sliding_window) |
+| [Расстояния на строках](problems/string-distance.md) | Хэмминг, Левенштейн (три реализации), расстояние до ближайшего символа | [string_distance](examples/string_distance) |
+| [Сортировки](sorting.md) | вставками, слиянием, пирамидальная, быстрая и Timsort на разных входах | [sorting](examples/sorting) |
+| [Бинарный поиск](binary-search.md) | точное совпадение, lower/upper bound, переполнение середины; Go против `sort`/`slices` | [go_search](examples/go_search) |
+
+## Как запускать
+
+Тесты (бенчмарки в них не запускаются, только smoke-тест на крошечных n):
+
+```bash
+for d in n_sum sliding_window string_distance sorting; do
+  (cd algorithms/examples/$d && uv run --no-project --with pytest pytest -q -p no:cacheprovider)
+done
+(cd algorithms/examples/go_search && go test ./...)
+```
+
+Бенчмарки печатают markdown-таблицу, её можно вставить прямо в заметку:
+
+```bash
+cd algorithms/examples/sorting && python bench.py
+cd algorithms/examples/go_search && go test -run '^$' -bench=. -benchtime=200ms ./...
+```
+
+Python-бенчмарки меряют `time.perf_counter` и берут лучшее из нескольких прогонов: минимум меньше
+всего зависит от фоновой нагрузки. Все цифры в заметках сняты на Apple M4 (Python 3.13.11, Go 1.27.4)
+и годятся только для сравнения подходов между собой, не как абсолютные значения.
+
+## Планы
+
+- Прогнать те же бенчмарки на одном ядре ARM (Raspberry Pi или `taskset -c 0` на сервере):
+  маленький кеш и слабое предсказание ветвлений должны сильнее наказывать бинарный поиск по большим
+  массивам и выгоднее выглядеть для линейных проходов. Это прогноз, проверю замером.
+- Добавить реализации на C++ и Rust рядом с Python, чтобы отделить алгоритмическую разницу
+  от накладных расходов интерпретатора.

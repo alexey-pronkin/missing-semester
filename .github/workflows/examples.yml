@@ -26,6 +26,16 @@ jobs:
             deps: ""
           - dir: machine-learning/examples/ml_checks
             deps: numpy
+          - dir: algorithms/examples/n_sum
+            deps: ""
+          - dir: algorithms/examples/sliding_window
+            deps: ""
+          - dir: algorithms/examples/string_distance
+            deps: ""
+          - dir: algorithms/examples/sorting
+            deps: ""
+          - dir: python/examples/singleton_patterns
+            deps: ""
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -38,13 +48,17 @@ jobs:
 
   go:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: [web/backend/examples/go_huma, algorithms/examples/go_search]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version: stable
       - run: go test ./...
-        working-directory: web/backend/examples/go_huma
+        working-directory: ${{ matrix.dir }}
 
   rust:
     runs-on: ubuntu-latest
