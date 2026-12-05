@@ -1,0 +1,24 @@
+# Readiness через exec: под готов, пока существует /tmp/healthy.
+# Через 30 секунд файл удаляется, под становится NotReady, но не перезапускается.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: readiness-exec
+  namespace: lesson2-2
+  labels:
+    test: readiness
+spec:
+  containers:
+    - name: app
+      image: busybox:1.37
+      args:
+        - /bin/sh
+        - -c
+        - touch /tmp/healthy; sleep 30; rm -f /tmp/healthy; sleep 600
+      readinessProbe:
+        exec:
+          command:
+            - cat
+            - /tmp/healthy
+        initialDelaySeconds: 5
+        periodSeconds: 5

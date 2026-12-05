@@ -1,0 +1,17 @@
+# RoleBinding: кому выдать Role в этом неймспейсе
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: pod-reader-binding           # имена объектов — DNS-1123: без "_" и заглавных
+  namespace: lesson2-3
+subjects:
+  - kind: User                       # пользователь из сертификата или OIDC; в API такого объекта нет
+    name: ivanov_aa
+    apiGroup: rbac.authorization.k8s.io
+  - kind: ServiceAccount
+    name: demo-sa
+    namespace: lesson2-3
+roleRef:                             # неизменяем: чтобы сменить роль, binding пересоздают
+  kind: Role
+  name: pod-reader
+  apiGroup: rbac.authorization.k8s.io

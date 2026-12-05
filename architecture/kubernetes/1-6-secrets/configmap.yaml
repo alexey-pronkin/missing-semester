@@ -1,0 +1,11 @@
+# Несекретная конфигурация
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: goapp-config
+  namespace: lesson1-6
+data:
+  LOG_LEVEL: info
+  app.properties: |
+    greeting=hello
+    color=blue

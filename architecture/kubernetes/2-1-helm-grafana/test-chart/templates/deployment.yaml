@@ -3,25 +3,37 @@ kind: Deployment
 metadata:
   name: {{ .Release.Name }}-deployment
   labels:
-    app: {{ .Release.Name }}-deployment
+    {{- include "test-chart.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.replicas }}
   selector:
     matchLabels:
-      app: {{ .Release.Name }}
+      {{- include "test-chart.selectorLabels" . | nindent 6 }}
   template:
     metadata:
       labels:
-        app: {{ .Release.Name }}
+        {{- include "test-chart.selectorLabels" . | nindent 8 }}
+      annotations:
+        # При изменении секрета меняется хеш, и поды перезапускаются при helm upgrade
+        checksum/secret: {{ include (print $.Template.BasePath "/secret.yaml") . | sha256sum }}
     spec:
       containers:
-          - name: web
-            image: {{ .Values.image}}
-            ports:
-            - containerPort: {{ .Values.port }}
-            env:
-              - name: {{ .Values.secret.name }}
-                valueFrom:
-                  secretKeyRef:
-                    name: {{ .Values.secret.name }}
-                    key: password
+        - name: web
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.port }}
+          env:
+            - name: SECRET_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.secret.name }}
+                  key: password
+          readinessProbe:
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}

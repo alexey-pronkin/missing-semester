@@ -1,9 +1,17 @@
-FROM golang:1.10 AS builder                  
-WORKDIR /app
-COPY . .
-RUN CGO_ENABLED=0 GOOS=linux go build -a -installsuffix cgo -o app .
-FROM alpine:latest
-WORKDIR /root/
-COPY --from=builder ./app .
+# syntax=docker/dockerfile:1
+
+# Стадия сборки: тулчейн Go нужен только здесь
+FROM golang:1.27-alpine AS builder
+WORKDIR /src
+COPY go.mod ./
+RUN go mod download
+COPY main.go ./
+# CGO_ENABLED=0 — статический бинарник, которому не нужна libc
+RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /out/app .
+
+# Финальная стадия: только бинарник, без shell и пакетного менеджера
+FROM gcr.io/distroless/static-debian12:nonroot
+COPY --from=builder /out/app /app
+USER nonroot:nonroot
 EXPOSE 8080
-CMD ["./app"]
+ENTRYPOINT ["/app"]

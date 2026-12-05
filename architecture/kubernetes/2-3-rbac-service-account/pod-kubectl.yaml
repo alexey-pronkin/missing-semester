@@ -1,0 +1,14 @@
+# Под, который ходит в API Kubernetes от имени demo-sa
+apiVersion: v1
+kind: Pod
+metadata:
+  name: kubectl-client
+  namespace: lesson2-3
+spec:
+  serviceAccountName: demo-sa
+  automountServiceAccountToken: true   # переопределяет false из ServiceAccount
+  restartPolicy: Never
+  containers:
+    - name: kubectl
+      image: registry.k8s.io/kubectl:v1.34.0
+      command: ["kubectl", "get", "pods", "-n", "lesson2-3"]

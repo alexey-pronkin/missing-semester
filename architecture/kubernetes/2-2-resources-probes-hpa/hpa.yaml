@@ -1,0 +1,24 @@
+# HPA: держать среднюю загрузку CPU около 80% от requests, от 1 до 5 подов.
+# Нужен metrics-server.
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: goapp
+  namespace: lesson2-2
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: goapp
+  minReplicas: 1
+  maxReplicas: 5
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 80
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: 300   # не уменьшать число подов раньше, чем через 5 минут спокойствия

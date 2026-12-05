@@ -1,13 +1,18 @@
+# Job: запустить под, дождаться успешного завершения, не перезапускать после успеха
 apiVersion: batch/v1
 kind: Job
 metadata:
   name: pi
+  namespace: lesson1-5
 spec:
+  backoffLimit: 4                  # сколько раз пересоздавать упавший под
+  ttlSecondsAfterFinished: 600     # удалить Job и его под через 10 минут после завершения
   template:
     spec:
+      restartPolicy: Never         # для Job допустимы только Never или OnFailure
       containers:
-      - name: pi
-        image: perl
-        command: ["perl",  "-Mbignum=bpi", "-wle", "print bpi(2000)"]
-      restartPolicy: Never
-  backoffLimit: 4
+        - name: pi
+          # Версию фиксирую: на perl 5.36 пример падал с ошибкой в Math::BigInt::Calc,
+          # на 5.34 и 5.42 работает (проверял на -slim образах)
+          image: perl:5.42-slim
+          command: ["perl", "-Mbignum=bpi", "-wle", "print bpi(2000)"]

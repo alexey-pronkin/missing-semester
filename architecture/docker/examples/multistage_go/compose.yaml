@@ -1,0 +1,8 @@
+services:
+  app:
+    build: .
+    image: multistage-go:distroless
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    read_only: true

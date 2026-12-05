@@ -1,4 +1,14 @@
-FROM python:3.6-alpine3.8
-COPY 1.py /app/
+FROM python:3.13-alpine
+
+# Логи сразу в stdout без буферизации, без .pyc в образе
+ENV PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
 WORKDIR /app
-ENTRYPOINT ["python3", "/app/1.py"]
+COPY app.py .
+
+# Непривилегированный пользователь с числовым UID (нужно для runAsNonRoot в Kubernetes)
+RUN adduser -D -H -u 10001 app
+USER 10001
+
+ENTRYPOINT ["python3", "app.py"]

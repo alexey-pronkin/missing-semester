@@ -1,0 +1,15 @@
+# ClusterIP: виртуальный IP, доступный только внутри кластера (тип по умолчанию)
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-service
+  namespace: lesson1-4
+spec:
+  type: ClusterIP
+  selector:
+    app: goweb
+  ports:
+    - name: http
+      protocol: TCP
+      port: 80              # порт сервиса
+      targetPort: http      # именованный порт контейнера (8080)

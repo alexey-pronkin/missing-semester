@@ -55,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        dir: [web/backend/examples/go_huma, algorithms/examples/go_search]
+        dir: [web/backend/examples/go_huma, algorithms/examples/go_search, architecture/docker/examples/multistage_go]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5

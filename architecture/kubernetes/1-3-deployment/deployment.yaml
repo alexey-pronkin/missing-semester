@@ -3,19 +3,25 @@ kind: Deployment
 metadata:
   name: declarative-deployment
   labels:
-    app: go-web
+    app: goapp
 spec:
   replicas: 2
   selector:
     matchLabels:
-      app: goapp
+      app: goapp            # должен совпадать с template.metadata.labels
   template:
     metadata:
       labels:
         app: goapp
     spec:
       containers:
-      - name: goapp
-        image: mathinaction/lesson2:v0.2
-        ports:
-        - containerPort: 8080
+        - name: goapp
+          image: mathinaction/lesson2:v0.2   # сервер из урока 1-2
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 64Mi

@@ -1,0 +1,61 @@
+# Deployment с ресурсами и всеми тремя пробами
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: goapp
+  namespace: lesson2-2
+  labels:
+    app: goapp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: goapp
+  template:
+    metadata:
+      labels:
+        app: goapp
+    spec:
+      containers:
+        - name: app
+          image: mathinaction/lesson2:v0.2
+          ports:
+            - name: http
+              containerPort: 8080
+          resources:
+            requests:              # гарантировано; по requests планировщик выбирает ноду, от них же HPA считает %
+              cpu: 200m
+              memory: 100Mi
+            limits:                # потолок: CPU троттлится, память сверх лимита — OOMKilled
+              cpu: 300m
+              memory: 150Mi
+          startupProbe:            # пока не прошла, liveness и readiness не запускаются
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 2
+            failureThreshold: 30   # до 60 секунд на старт
+          readinessProbe:          # не прошла — под убирается из эндпоинтов сервиса
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 5
+          livenessProbe:           # не прошла failureThreshold раз — kubelet перезапускает контейнер
+            httpGet:
+              path: /
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: goapp
+  namespace: lesson2-2
+spec:
+  selector:
+    app: goapp
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
