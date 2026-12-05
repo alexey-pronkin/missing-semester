@@ -1,7 +1,5 @@
 # Сессии: память процесса или Redis
 
-Partially AI generated. Нашёл ошибку — issue / PR.
-
 ## Как работает сессия
 
 1. Пользователь логинится → сервер генерирует случайный `session_id`.
@@ -76,7 +74,6 @@ from starlette.middleware.base import BaseHTTPMiddleware
 
 redis = Redis.from_url("redis://redis:6379/0")
 TTL = 8 * 3600
-
 
 class RedisSessionMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):

@@ -1,7 +1,7 @@
 # Ловушки валидации JWT (Keycloak и не только)
 
-Partially AI generated. Атаки проверены тестами в
-[auth_core/test_security.py](../../architecture/auth/examples/auth_core/test_security.py). Нашёл ошибку — issue / PR.
+Атаки проверены тестами в
+[auth_core/test_security.py](../../architecture/auth/examples/auth_core/test_security.py).
 
 JWT = `base64url(header).base64url(payload).signature`. Подпись гарантирует **целостность**, но не **секретность**:
 payload может прочитать кто угодно.

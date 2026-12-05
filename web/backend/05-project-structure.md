@@ -1,7 +1,5 @@
 # Организация кода в FastAPI / Django
 
-Partially AI generated. Нашёл ошибку — issue / PR.
-
 Единого стандарта (как [FSD](../frontend/fsd.md) во фронтенде) нет, но устоялись три подхода.
 Обычно их **комбинируют**: снаружи модули по доменам, внутри — слои.
 
@@ -57,10 +55,8 @@ class InvoiceRepository:
     def add(self, invoice: Invoice) -> None:
         self.session.add(invoice)
 
-
 # invoices/services.py
 class InvoiceNotFound(Exception): ...
-
 
 class InvoiceService:
     def __init__(self, repo: InvoiceRepository, session: AsyncSession):
@@ -78,17 +74,14 @@ class InvoiceService:
         await self.session.commit()
         return invoice
 
-
 # invoices/router.py
 def get_service(session: DBSession) -> InvoiceService:
     return InvoiceService(InvoiceRepository(session), session)
-
 
 @router.get("/{invoice_id}", response_model=InvoiceOut)
 async def get_invoice(invoice_id: int, user: CurrentUser,
                       service: Annotated[InvoiceService, Depends(get_service)]):
     return await service.get(invoice_id, user)
-
 
 # main.py — доменная ошибка → HTTP в одном месте
 @app.exception_handler(InvoiceNotFound)
@@ -112,11 +105,9 @@ def invoice_get_for_user(*, invoice_id: int, user: User) -> Invoice:
         id=invoice_id, owner=user,
     )
 
-
 def invoice_list(*, user: User, status: str | None = None) -> QuerySet[Invoice]:
     qs = Invoice.objects.filter(owner=user).select_related("project")
     return qs.filter(status=status) if status else qs
-
 
 # billing/services.py
 @transaction.atomic
@@ -125,12 +116,10 @@ def invoice_create(*, user: User, title: str, amount: Decimal) -> Invoice:
     transaction.on_commit(lambda: notify_invoice_created.delay(invoice.id))  # Celery после коммита
     return invoice
 
-
 # billing/api.py (Django Ninja)
 @router.get("/{invoice_id}", response=InvoiceOut)
 def get_invoice(request, invoice_id: int):
     return invoice_get_for_user(invoice_id=invoice_id, user=request.auth)
-
 
 @router.post("/", response={201: InvoiceOut})
 def create_invoice(request, payload: InvoiceIn):
@@ -151,7 +140,6 @@ def create_invoice(request, payload: InvoiceIn):
 class InvoiceRepo(Protocol):
     def get_for_owner(self, invoice_id: int, owner_sub: str) -> InvoiceEntity | None: ...
     def save(self, invoice: InvoiceEntity) -> None: ...
-
 
 # domain/use_cases.py — чистый Python, тестируется без БД
 def approve_invoice(repo: InvoiceRepo, invoice_id: int, user: UserContext) -> InvoiceEntity:

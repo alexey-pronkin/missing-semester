@@ -1,8 +1,7 @@
 # Задача про фрукты: 🍎/(🍌+🍍) + 🍌/(🍎+🍍) + 🍍/(🍎+🍌) = 4
 
-Partially AI generated, все вычисления проверены скриптом
+Все вычисления проверены скриптом
 [examples/fruit_problem.py](examples/fruit_problem.py) (тесты: `examples/test_fruit_problem.py`).
-Нашёл ошибку — issue / PR.
 
 Обозначим 🍎 = $a$, 🍌 = $b$, 🍍 = $c$:
 

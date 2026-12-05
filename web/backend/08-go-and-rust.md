@@ -1,6 +1,6 @@
 # Backend на Go и Rust: замены для FastAPI / Django
 
-Partially AI generated. Примеры собраны и протестированы:
+Примеры собраны и протестированы:
 [examples/go_huma](examples/go_huma) (Go 1.27, Huma v2) и
 [examples/rust_axum](examples/rust_axum) (Rust 2024, Axum 0.8, Utoipa 6, jsonwebtoken 12).
 

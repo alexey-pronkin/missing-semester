@@ -1,7 +1,5 @@
 # AppSec для backend: шпаргалка
 
-Partially AI generated. Нашёл ошибку — issue / PR.
-
 Уязвимости, которые чаще всего встречаются в API на FastAPI / Django Ninja / DRF, и как проверить свой проект.
 Ориентир — [OWASP API Security Top 10 (2023)](https://owasp.org/API-Security/editions/2023/en/0x11-t10/).
 

@@ -1,7 +1,6 @@
 # Общая библиотека авторизации: JWT + Casbin + локальные роли
 
-Partially AI generated. Код рабочий и покрыт тестами: [examples/auth_core](examples/auth_core).
-Нашёл ошибку — issue / PR.
+Код рабочий и покрыт тестами: [examples/auth_core](examples/auth_core).
 
 ## Задача
 
@@ -191,7 +190,6 @@ def create_invoice(request, project_id: int):
 ```python
 import json
 from redis import Redis
-
 
 class CachedRolesProvider:
     def __init__(self, inner: LocalPermissionProvider, redis: Redis, ttl: int = 120):

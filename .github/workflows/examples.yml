@@ -1,0 +1,66 @@
+name: examples
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - dir: web/backend/examples/fastapi_basics
+            deps: fastapi httpx python-multipart
+          - dir: web/backend/examples/django_drf_ninja
+            deps: django==5.2.* djangorestframework django-ninja
+          - dir: architecture/auth/examples/auth_core
+            deps: pyjwt[crypto] casbin pydantic fastapi httpx django django-ninja
+          - dir: security/appsec/examples
+            deps: ""
+          - dir: architecture/llms/rag-wiki/examples
+            deps: pydantic
+          - dir: math/examples
+            deps: ""
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: pytest
+        working-directory: ${{ matrix.dir }}
+        run: |
+          args=""
+          for d in ${{ matrix.deps }}; do args="$args --with $d"; done
+          uv run --no-project --python 3.13 $args --with pytest pytest -q -p no:cacheprovider
+
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - run: go test ./...
+        working-directory: web/backend/examples/go_huma
+
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: web/backend/examples/rust_axum
+      - run: cargo test
+        working-directory: web/backend/examples/rust_axum
+
+  node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: node --test
+        working-directory: web/frontend/examples/virtualization

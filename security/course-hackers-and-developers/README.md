@@ -1,6 +1,6 @@
 # Intro
 
-![Pillars](2_lecture/AppSec Pillars.png)
+![Pillars](lecture-2/appsec-pillars.png)
 
 CTF - capture the flag
 
@@ -18,13 +18,13 @@ CTF - capture the flag
 
 ## Security Development Lifecycle (SDLs)
 
-![SDLs](2_lecture/SDLs_1.png)
+![SDLs](lecture-2/sdls-1.png)
 
-![MicrosoftSDL](2_lecture/Microsoft SDL_2.png)
+![MicrosoftSDL](lecture-2/microsoft-sdl-2.png)
 
-![MaturityModel](2_lecture/Maturity model.png)
+![MaturityModel](lecture-2/maturity-model.png)
 
-![STRIDE](2_lecture/Microsoft STRIDE.png)
+![STRIDE](lecture-2/microsoft-stride.png)
 
 ## Tools for Threadmodelling
 
@@ -32,16 +32,16 @@ CTF - capture the flag
   - [https://docs.microsoft.com/en-us/azure/security/develop/threat-modeling-tool]
   - Now in Azure
 
-![MTD](2_lecture/microsoft thread detection.png)
+![MTD](lecture-2/microsoft-thread-detection.png)
 
 ### Example
 
 Not to give additional info about login/pass, just make auth error.
-![BadDesign](2_lecture/Thread modelling example.png)
+![BadDesign](lecture-2/thread-modelling-example.png)
 
 ## Risk analysis
 
-![RiskAnalysis](2_lecture/Risk Analysis.png)
+![RiskAnalysis](lecture-2/risk-analysis.png)
 
 ## Examples of dangerous input
 
@@ -88,7 +88,7 @@ if url:
 
 ## Security Bugs
 
-![SecurityBugs](3_lecture/typical bugs.png)
+![SecurityBugs](lecture-3/typical-bugs.png)
 
 ### Start with attack surface
 
@@ -111,7 +111,7 @@ if url:
 
 ## Find the Bugs
 
-![search](3_lecture/search bugs.png)
+![search](lecture-3/search-bugs.png)
 
 # Using Static Analysis
 
@@ -134,15 +134,15 @@ if url:
 
 ## Static analysis cycle
 
-![cycle](3_lecture/static review cycle.png)
+![cycle](lecture-3/static-review-cycle.png)
 
 ## Static analysis process
 
-![process](3_lecture/static review process.png)
+![process](lecture-3/static-review-process.png)
 
 ## Static analysis reports
 
-![reports](/3_lecture/static analysis reports.png)
+![reports](lecture-3/static-analysis-reports.png)
 
 Prioritizing reports is important. Particelarly if just starting with static for the first time
 
@@ -152,7 +152,7 @@ SA Tools do not have a strong reputation for being useful to higly complex proje
 
 ## Manual analysis process
 
-![manual](/4_lecture/Manual.png)
+![manual](lecture-4/manual.png)
 
 ### Technics
 

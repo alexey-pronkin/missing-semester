@@ -1,7 +1,5 @@
 # DRF vs Django Ninja (и как мигрировать)
 
-Partially AI generated. Нашёл ошибку — issue / PR.
-
 ## Одно и то же?
 
 Задача одна: REST API поверх Django (принять запрос → провалидировать → сходить в ORM → отдать JSON + документация).
@@ -58,27 +56,22 @@ from ninja.security import django_auth
 
 router = Router(auth=django_auth, tags=["invoices"])
 
-
 class InvoiceIn(Schema):
     title: str
     amount: float
-
 
 class InvoiceOut(ModelSchema):
     class Meta:
         model = Invoice
         fields = ["id", "title", "amount"]
 
-
 @router.get("/", response=list[InvoiceOut])
 def list_invoices(request):
     return Invoice.objects.filter(owner=request.auth)
 
-
 @router.get("/{invoice_id}", response=InvoiceOut)
 def get_invoice(request, invoice_id: int):
     return get_object_or_404(Invoice, id=invoice_id, owner=request.auth)
-
 
 @router.post("/", response={201: InvoiceOut})
 def create_invoice(request, payload: InvoiceIn):
