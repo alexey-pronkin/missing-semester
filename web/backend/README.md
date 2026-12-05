@@ -19,6 +19,7 @@
 |---|---|
 | [fastapi_basics](examples/fastapi_basics) | `uv run --no-project --with fastapi --with httpx --with python-multipart --with pytest pytest -q` |
 | [django_drf_ninja](examples/django_drf_ninja) | `uv run --no-project --with "django==5.2.*" --with djangorestframework --with django-ninja --with pytest pytest -q` |
+| [django_polls](examples/django_polls) | `uv run --no-project --with "django==5.2.*" --with pytest --with pytest-django pytest -q` |
 | [go_huma](examples/go_huma) | `go test ./...` |
 | [rust_axum](examples/rust_axum) | `cargo test` |
 

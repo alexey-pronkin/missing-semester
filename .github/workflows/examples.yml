@@ -38,6 +38,8 @@ jobs:
             deps: ""
           - dir: sql/examples/sql_checks
             deps: duckdb
+          - dir: web/backend/examples/django_polls
+            deps: django==5.2.* pytest-django
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -75,10 +77,14 @@ jobs:
 
   node:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        dir: [web/frontend/examples/virtualization, web/frontend/javascript/examples/js_core]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
       - run: node --test
-        working-directory: web/frontend/examples/virtualization
+        working-directory: ${{ matrix.dir }}
