@@ -2,6 +2,8 @@
 
 Методология организации кода фронтенда. Решает главную боль больших React-приложений:
 спагетти, где всё импортирует всё, и непонятно, куда положить новый код.
+Описываю по спецификации FSD 2.1 (в ней главное изменение — «pages first»: сначала держать код в странице,
+выносить в `widgets`/`features`/`entities` только то, что реально переиспользуется).
 
 Три уровня: **слои** → **слайсы** → **сегменты**.
 
@@ -10,14 +12,15 @@
 | Слой | Что лежит | Пример |
 |---|---|---|
 | `app` | Инициализация: провайдеры, роутер, глобальные стили | `QueryProvider`, `RouterProvider`, тема |
-| ~~`processes`~~ | Устарел, не использовать. Межстраничные сценарии уходят в `features`/`pages` | — |
+| ~~`processes`~~ | Устарел, не использовать. По спецификации его содержимое переносят в `features` и `app` | — |
 | `pages` | Страницы целиком, собираются из виджетов и фич | `InvoicesPage`, `ProfilePage` |
 | `widgets` | Крупные самостоятельные блоки UI | `Header`, `Sidebar`, `InvoiceTable` с фильтрами |
 | `features` | Действия пользователя, приносящие ценность | `create-invoice`, `auth-by-keycloak`, `export-report` |
 | `entities` | Бизнес-сущности: типы, карточки, запросы на чтение | `invoice`, `user`, `project` |
 | `shared` | Инфраструктура без бизнеса: UI-кит, http-клиент, утилиты | `Button`, `apiClient`, `formatMoney` |
 
-`app` и `shared` не делятся на слайсы — сразу сегменты.
+`app` и `shared` не делятся на слайсы — сразу сегменты, и сегменты внутри них могут импортировать друг друга свободно.
+Все слои использовать не обязательно: почти в любом проекте есть `app`, `pages` и `shared`, остальные добавляю, когда появляется что выносить.
 
 ## Правило импортов
 
@@ -152,41 +155,43 @@ src/
   npx steiger ./src
   ```
 
-- **eslint-plugin-boundaries** — правила импортов между слоями в обычном ESLint:
+- **eslint-plugin-boundaries** — правила импортов между слоями в обычном ESLint.
+  В v6 появилось правило `boundaries/dependencies`, в v7 старое `boundaries/element-types` помечено устаревшим
+  (проверил на eslint-plugin-boundaries 7.4 и ESLint 9: импорт фичи из фичи и из `widgets` даёт ошибку, импорт `entities` проходит):
 
   ```js
-  // eslint.config.js (идея)
+  // eslint.config.js
   import boundaries from 'eslint-plugin-boundaries';
+
+  const layers = ['app', 'pages', 'widgets', 'features', 'entities', 'shared'];
+  const below = (layer) => layers.slice(layers.indexOf(layer) + 1);
 
   export default [
     {
+      files: ['src/**/*.{js,ts,tsx}'],
       plugins: { boundaries },
       settings: {
         'boundaries/elements': [
-          { type: 'app', pattern: 'src/app/*' },
-          { type: 'pages', pattern: 'src/pages/*' },
-          { type: 'widgets', pattern: 'src/widgets/*' },
-          { type: 'features', pattern: 'src/features/*' },
-          { type: 'entities', pattern: 'src/entities/*' },
-          { type: 'shared', pattern: 'src/shared/*' },
+          { type: 'app', pattern: 'src/app' },                     // без слайсов
+          ...layers.slice(1, -1).map((type) => ({ type, pattern: `src/${type}/*` })), // слайс = элемент
+          { type: 'shared', pattern: 'src/shared' },               // без слайсов
         ],
       },
       rules: {
-        'boundaries/element-types': ['error', {
+        'boundaries/dependencies': ['error', {
           default: 'disallow',
-          rules: [
-            { from: 'app', allow: ['pages', 'widgets', 'features', 'entities', 'shared'] },
-            { from: 'pages', allow: ['widgets', 'features', 'entities', 'shared'] },
-            { from: 'widgets', allow: ['features', 'entities', 'shared'] },
-            { from: 'features', allow: ['entities', 'shared'] },
-            { from: 'entities', allow: ['shared'] },
-            { from: 'shared', allow: ['shared'] },
-          ],
+          policies: layers.map((type) => ({
+            from: { element: { type } },
+            allow: { to: { element: { types: below(type) } } },
+          })),
         }],
       },
     },
   ];
   ```
+
+  Импорты внутри одного слайса правило не трогает. Для алиаса `@/` нужен резолвер
+  (`eslint-import-resolver-typescript` в `settings['import/resolver']`), иначе плагин не поймёт, куда ведёт импорт.
 
 - Алиас `@/` в `tsconfig.json` (`"paths": { "@/*": ["src/*"] }`) — чтобы импорты читались как адреса в архитектуре.
 
@@ -206,4 +211,6 @@ src/
 
 - [feature-sliced.design](https://feature-sliced.design/)
 - [Steiger](https://github.com/feature-sliced/steiger)
+- [FSD — Layers](https://feature-sliced.design/docs/reference/layers)
 - [Cross-imports и @x](https://feature-sliced.design/docs/reference/public-api)
+- [eslint-plugin-boundaries — `dependencies`](https://www.jsboundaries.dev/docs/rules/dependencies/)

@@ -4,6 +4,7 @@
 и генерирует TypeScript-код для работы с API.
 
 Вместо ручного переписывания Pydantic-схем в TS-интерфейсы и десятков `useQuery` — одна команда.
+Конфиг ниже проверил генерацией на Orval 8.51 (npm, декабрь 2026).
 
 ## Что генерирует
 
@@ -33,7 +34,7 @@ export default defineConfig({
       target: 'src/shared/api/generated',
       schemas: 'src/shared/api/generated/model',
       client: 'react-query',
-      httpClient: 'axios',
+      httpClient: 'axios',                                 // с Orval 8 по умолчанию fetch
       mock: true,                                          // *.msw.ts с хендлерами MSW
       clean: true,                                         // чистить папку перед генерацией
       prettier: true,
@@ -43,8 +44,7 @@ export default defineConfig({
           name: 'customInstance',
         },
         query: {
-          useQuery: true,
-          useSuspenseQuery: true,
+          useSuspenseQuery: true,                          // + useXxxSuspense для GET
           signal: true,                                    // отмена запросов
         },
       },
@@ -61,6 +61,16 @@ export default defineConfig({
   },
 });
 ```
+
+> **Ловушка.** `override.query.useQuery: true` не «включает хуки», а заставляет генерировать `useQuery`
+> **для всех операций**, включая POST: `useCreateInvoice` становится запросом, а не мутацией (проверил на Orval 8.51).
+> Для GET хуки `useQuery` генерируются и без этого флага.
+
+Что ещё поменялось в Orval 8: пакет стал ESM-only (нужен Node.js 22.18+), задержка моков по умолчанию `false`,
+zod-схемы называются в PascalCase (`CreateInvoiceBody`), спецификация всегда валидируется строже;
+убраны `override.coerceTypes` (→ `override.zod.coerce`), `override.useNativeEnums` (→ `enumGenerationType: 'enum'`),
+`input.validation`. Версию Query Orval определяет по `package.json`;
+если не смог — пишет предупреждение и генерирует под v4, тогда помогает `override.query.version: 5`.
 
 ## Mutator: свой http-клиент
 
@@ -110,7 +120,7 @@ export const invoiceQueries = {
   detail: (id: number) =>
     queryOptions({
       queryKey: getGetInvoiceByIdQueryKey(id),
-      queryFn: ({ signal }) => getInvoiceById(id, { signal }),
+      queryFn: ({ signal }) => getInvoiceById(id, undefined, signal), // (id, options мутатора, signal)
     }),
 };
 ```
@@ -130,7 +140,8 @@ export const useCreateInvoice = () => {
 };
 ```
 
-Ключи Orval по умолчанию строятся из URL (`['/api/invoices', params]`), поэтому инвалидация по префиксу пути работает.
+Ключи Orval по умолчанию строятся из URL: список — `['/api/invoices', params]`, карточка — `['/api/invoices/42']`.
+Поэтому `['/api/invoices']` инвалидирует все списки, но **не** карточки: путь карточки — другая строка.
 Сгенерированный код можно использовать и напрямую в виджете — обёртка нужна там, где добавляется бизнес-логика
 (инвалидация, тосты, маппинг).
 
@@ -189,5 +200,7 @@ export default defineConfig({
 ## Источники
 
 - [orval.dev](https://orval.dev/)
+- [Orval — Upgrading to v8](https://orval.dev/docs/versions/v8/)
+- [Orval releases](https://github.com/orval-labs/orval/releases)
 - [Hey API](https://heyapi.dev/)
 - [openapi-typescript](https://openapi-ts.dev/)

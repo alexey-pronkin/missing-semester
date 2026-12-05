@@ -2,6 +2,7 @@
 
 TanStack — набор библиотек Таннера Линсли (Tanner Linsley) для сложных задач веб-приложений:
 серверное состояние, таблицы, роутинг, формы, виртуализация.
+Актуальные мажорные версии на декабрь 2026 (npm): Query v5, Router v1, Virtual v3, Table v9. Примеры ниже — для Query v5.
 
 ## Философия
 
@@ -21,8 +22,8 @@ TanStack — набор библиотек Таннера Линсли (Tanner L
 | **Start** | Фуллстек-фреймворк на Router (SSR, server functions), конкурент Next.js |
 | **Form** | Формы с типизацией вложенных полей, асинхронной валидацией (Zod/Valibot), точечным ререндером |
 | **Virtual** | Виртуализация списков, гридов, таблиц ([virtualization.md](virtualization.md)) |
-| **Store** | Маленькое реактивное хранилище (на нём построены остальные) |
-| **DB** | Клиентская реактивная БД поверх Query: коллекции, live-запросы, оптимистичные изменения |
+| **Store** | Маленькое реактивное хранилище (на нём работают Form и Table v9) |
+| **DB** | Клиентская реактивная БД: коллекции (в том числе `queryCollectionOptions` поверх Query), live-запросы, оптимистичные изменения |
 
 ## Как работает TanStack Query
 
@@ -50,14 +51,15 @@ useQuery({
 | Параметр | По умолчанию | Смысл |
 |---|---|---|
 | `staleTime` | `0` | Сколько данные считаются **свежими**. Свежие не перезапрашиваются |
-| `gcTime` (раньше `cacheTime`) | 5 минут | Сколько хранить в кеше данные, на которые **никто не подписан** |
+| `gcTime` (до v5 — `cacheTime`) | 5 минут | Сколько хранить в кеше данные, на которые **никто не подписан** |
 
 ```text
 fetch → fresh ──staleTime──► stale ──(нет подписчиков)──gcTime──► удалено из кеша
 ```
 
 Stale-данные показываются сразу, а в фоне идёт перезапрос (stale-while-revalidate).
-По умолчанию фоновый перезапрос запускается при монтировании компонента, фокусе окна и восстановлении сети.
+По умолчанию фоновый перезапрос stale-данных запускается при монтировании компонента, фокусе окна и восстановлении сети
+(`refetchOnMount`, `refetchOnWindowFocus`, `refetchOnReconnect`), а упавший запрос повторяется 3 раза с экспоненциальной задержкой (`retry: 3`).
 
 Типовая настройка: `staleTime: 30_000` для справочников и списков, чтобы не спамить бэкенд при каждом переключении вкладок.
 
@@ -102,7 +104,8 @@ useMutation({
 ### Ещё полезное
 
 - `useInfiniteQuery` — бесконечная подгрузка страниц.
-- `useSuspenseQuery` — работа с React Suspense.
+- `useSuspenseQuery` — работа с React Suspense (с v5; `data` всегда определена, `enabled` не поддерживается).
+- `queryOptions` — типизированное описание запроса для `useQuery`, `prefetchQuery`, `setQueryData` (с v5).
 - `prefetchQuery` / `ensureQueryData` — загрузить заранее (в loader роутера, при наведении).
 - `select` — преобразовать данные для компонента без лишних ререндеров.
 - React Query Devtools — видно все ключи, статусы и данные кеша.
@@ -120,7 +123,7 @@ useMutation({
 | Формы | Form | **React Hook Form** | Стандарт де-факто: огромное комьюнити, простой API, отличная производительность. TanStack Form сильнее в типизации глубоко вложенных полей и не привязан к React |
 | | | Formik | Устарел, медленнее на больших формах |
 | Виртуализация | Virtual | **react-virtuoso** | Готовые компоненты: разная высота строк, чаты (скролл снизу), группы — «из коробки», меньше ручной работы |
-| | | **react-window** | Минимализм и скорость; исторически лучше всего с фиксированной высотой строк |
+| | | **react-window** | Минимализм и скорость; исторически лучше всего с фиксированной высотой строк (v2 умеет и переменную, `rowHeight` функцией) |
 
 ## Что брать в типичный React + Python API стек
 
@@ -137,3 +140,5 @@ useMutation({
 - [tanstack.com](https://tanstack.com/)
 - [TanStack Query — Important Defaults](https://tanstack.com/query/latest/docs/framework/react/guides/important-defaults)
 - [TanStack Query — Optimistic Updates](https://tanstack.com/query/latest/docs/framework/react/guides/optimistic-updates)
+- [TanStack Query — Migrating to v5](https://tanstack.com/query/latest/docs/framework/react/guides/migrating-to-v5)
+- [TanStack Query — Suspense](https://tanstack.com/query/latest/docs/framework/react/guides/suspense)
