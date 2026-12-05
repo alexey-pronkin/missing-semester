@@ -4,7 +4,7 @@
 
 | Заметка | О чём |
 |---|---|
-| [Questions.md](Questions.md) | Вопросы по JS: типы, замыкания, this, event loop, промисы |
+| [javascript/questions.md](javascript/questions.md) | Вопросы по JS: типы, замыкания, this, event loop, промисы |
 | [fsd.md](fsd.md) | Feature-Sliced Design: слои, слайсы, правило импортов |
 | [tanstack.md](tanstack.md) | Экосистема TanStack и аналоги |
 | [tanstack-query-fsd.md](tanstack-query-fsd.md) | Где жить TanStack Query в FSD: shared / entities / features |

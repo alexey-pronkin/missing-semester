@@ -14,10 +14,10 @@ Also this is my open knowledge base in CS. Work in progress...
 | [web/frontend](web/frontend/README.md) | FSD, TanStack (Query, Table, Virtual), Orval, виртуализация списков, вопросы по JS |
 | [security/appsec](security/appsec/README.md) | IDOR, mass assignment, SSRF, ловушки JWT, чеклист аудита API |
 | [architecture/auth](architecture/auth/README.md) | Keycloak, Kerberos и keytab, RBAC на Casbin (`auth_core`), паттерны авторизации в браузере (SPA, BFF) |
-| [architecture/LLMs/rag-wiki](architecture/LLMs/rag-wiki/index.md) | RAG-вики в стиле LLM Wiki: парсинг, гибридный поиск, PageIndex, SGR, оценка; кейс — финансовые документы для торгового бота |
-| [architecture/LLMs](architecture/LLMs) | эмбеддинги, метрики |
-| [architecture/Docker](architecture/Docker), [Kubernetes](architecture/Kubernetes/README.md) | контейнеры, k8s, Helm |
+| [architecture/llms/rag-wiki](architecture/llms/rag-wiki/index.md) | RAG-вики в стиле LLM Wiki: парсинг, гибридный поиск, PageIndex, SGR, оценка; кейс — финансовые документы для торгового бота |
+| [architecture/llms](architecture/llms) | эмбеддинги, метрики |
+| [architecture/docker](architecture/docker), [Kubernetes](architecture/kubernetes/README.md) | контейнеры, k8s, Helm |
 | [math](math/README.md) | задача про фрукты и эллиптические кривые, «сжатие» математических теорий |
-| [sql](sql), [algorithms](algorithms), [golang](golang), [python](python), [machine learning](machine%20learning) | курсы и задачи |
+| [sql](sql), [algorithms](algorithms), [golang](golang), [python](python), [machine-learning](machine-learning) | курсы и задачи |
 
 Примеры кода в папках `examples/` запускаются и проверяются тестами: команды лежат в README каждого примера.

@@ -32,7 +32,7 @@ kubectl edit pod my-pod                       # Изменение .yaml ман�
 kubectl delete pod my-pod                       # Удаление пода
 ```
 
-["kubectl edit"](../files/kubectl%20edit.png)
+["kubectl edit"](../files/kubectl-edit.png)
 
 ## Погружение в командную оболочку Пода (проваливаемся вовнутрь)
 
