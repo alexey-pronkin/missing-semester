@@ -1,0 +1,22 @@
+name: "Create output file"
+description: "Creates a result file with workflow/scripts/create_output.sh; if the file already exists, prints it"
+inputs:
+  output-path:
+    description: "Path of the result file, relative to the workspace"
+    required: false
+    default: "workflow/results/output.log"
+outputs:
+  results-file:
+    description: "Path to the result file"
+    value: ${{ steps.create.outputs.path }}
+runs:
+  using: "composite"
+  steps:
+    - id: create
+      shell: bash
+      env:
+        # Входы передаю через env, а не подставляю ${{ }} прямо в скрипт: так нет script injection.
+        OUTPUT_PATH: ${{ inputs.output-path }}
+      run: |
+        bash "$GITHUB_WORKSPACE/workflow/scripts/create_output.sh" "$OUTPUT_PATH"
+        echo "path=$OUTPUT_PATH" >> "$GITHUB_OUTPUT"
