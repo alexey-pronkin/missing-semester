@@ -1,3 +1,4 @@
+# Секрет и ConfigMap как переменные окружения
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -14,15 +15,26 @@ spec:
     metadata:
       labels:
         app: goapp
-    spec:         ## В последующих примерах я буду оставлять манифест, начиная со spec.template.spec
+    spec:
       containers:
-      - name: web
-        image: mathinaction/lesson2:v0.2
-        ports:
-        - containerPort: 8080
-        env:
-          - name: SECRETENV
-            valueFrom:
-              secretKeyRef:
-                name: first-secret
-                key: password
+        - name: web
+          image: mathinaction/lesson2:v0.2
+          ports:
+            - containerPort: 8080
+          env:
+            - name: SECRET_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: first-secret
+                  key: password
+            - name: LOG_LEVEL
+              valueFrom:
+                configMapKeyRef:
+                  name: goapp-config
+                  key: LOG_LEVEL
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 64Mi

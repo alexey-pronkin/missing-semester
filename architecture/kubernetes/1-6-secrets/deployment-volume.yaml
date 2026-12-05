@@ -1,3 +1,4 @@
+# Секрет и ConfigMap как файлы в томе
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -20,11 +21,24 @@ spec:
           image: mathinaction/lesson2:v0.2
           ports:
             - containerPort: 8080
-          volumeMounts:                      # Здесь описано монтирование volume'а к контейнеру
+          volumeMounts:                  # куда монтировать тома в контейнере
             - name: secret-volume
-              mountPath: "/usr/secrets/"
+              mountPath: /etc/secrets
               readOnly: true
-      volumes:                               # Здесь описан сам volume (том)
+            - name: config-volume
+              mountPath: /etc/goapp
+              readOnly: true
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+      volumes:                           # сами тома
         - name: secret-volume
           secret:
             secretName: first-secret
+            defaultMode: 0400            # файл секрета читает только владелец
+        - name: config-volume
+          configMap:
+            name: goapp-config

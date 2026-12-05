@@ -1,4 +1,4 @@
 apiVersion: v1
 kind: Namespace
-metadata: 
-    name: lesson1-6
+metadata:
+  name: lesson1-6

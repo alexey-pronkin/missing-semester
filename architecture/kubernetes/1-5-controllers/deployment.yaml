@@ -7,6 +7,12 @@ metadata:
     app: goapp
 spec:
   replicas: 3
+  revisionHistoryLimit: 5          # сколько старых ReplicaSet хранить для rollout undo
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1            # сколько подов может не работать во время обновления
+      maxSurge: 1                  # сколько подов можно создать сверх replicas
   selector:
     matchLabels:
       app: goapp
@@ -16,7 +22,13 @@ spec:
         app: goapp
     spec:
       containers:
-      - name: web
-        image: mathinaction/lesson2:v0.2
-        ports:
-        - containerPort: 8080
+        - name: web
+          image: mathinaction/lesson2:v0.2
+          ports:
+            - containerPort: 8080
+          resources:
+            requests:
+              cpu: 50m
+              memory: 32Mi
+            limits:
+              memory: 64Mi

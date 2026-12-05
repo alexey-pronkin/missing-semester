@@ -1,3 +1,4 @@
+# Переопределения для dev-окружения: helm install ... -f test-chart/dev.yaml
 replicas: 1
 secret:
   name: dev-secret

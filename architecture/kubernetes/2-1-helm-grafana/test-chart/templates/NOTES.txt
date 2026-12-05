@@ -1,0 +1,6 @@
+Релиз {{ .Release.Name }} установлен в неймспейс {{ .Release.Namespace }}.
+
+Проверить:
+  kubectl get pods -n {{ .Release.Namespace }} -l app.kubernetes.io/instance={{ .Release.Name }}
+  kubectl port-forward -n {{ .Release.Namespace }} service/{{ .Release.Name }}-service 8080:{{ .Values.service.port }}
+  curl localhost:8080/helm

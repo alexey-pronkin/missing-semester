@@ -1,0 +1,21 @@
+# CronJob: создаёт Job по расписанию в формате cron
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: hello
+  namespace: lesson1-5
+spec:
+  schedule: "*/1 * * * *"          # каждую минуту
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid        # не запускать новую, пока не закончилась предыдущая
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: hello
+              image: busybox:1.37
+              command: ["sh", "-c", "date; echo Hello from the Kubernetes cluster"]
