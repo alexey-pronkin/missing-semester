@@ -1,0 +1,6 @@
+p, viewer, *, invoices, read
+p, editor, *, invoices, write
+p, billing-approver, org:acme, invoices, approve
+p, auditor, *, reports/*, read
+p, admin, *, *, *
+g, editor, viewer
