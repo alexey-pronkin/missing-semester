@@ -2,6 +2,9 @@
 
 Уязвимости, которые чаще всего встречаются в API на FastAPI / Django Ninja / DRF, и как проверить свой проект.
 Ориентир — [OWASP API Security Top 10 (2023)](https://owasp.org/API-Security/editions/2023/en/0x11-t10/).
+Полный список 2023: API1 BOLA, API2 Broken Authentication, API3 BOPLA, API4 Unrestricted Resource Consumption,
+API5 Broken Function Level Authorization, API6 Unrestricted Access to Sensitive Business Flows, API7 SSRF,
+API8 Security Misconfiguration, API9 Improper Inventory Management, API10 Unsafe Consumption of APIs.
 
 ## Заметки
 
@@ -35,7 +38,7 @@
 | N+1 | Сериализация в цикле обращается к FK | `select_related` / `prefetch_related`, тест на число запросов |
 | SSRF | `requests.get(user_url)` | Allowlist, проверка резолвленного IP, без редиректов |
 | Rate limiting | Логин, сброс пароля, дорогие отчёты без лимитов | Лимиты в nginx или gateway, `django-ratelimit`, `slowapi` (FastAPI) |
-| CSRF | Auth на cookie без `SameSite` и CSRF-токена | `SameSite=Lax/Strict` + CSRF-токен (Django: `CsrfViewMiddleware`, Ninja: `csrf=True`) |
+| CSRF | Auth на cookie без `SameSite` и CSRF-токена | `SameSite=Lax/Strict` + CSRF-токен (Django: `CsrfViewMiddleware`; Ninja: cookie-auth `django_auth`/`APIKeyCookie` проверяет CSRF сам, параметра `NinjaAPI(csrf=...)` в 1.x нет) |
 | CORS | `allow_origins=["*"]` вместе с `allow_credentials=True` | Явный список origin-ов |
 | Секреты | Ключи в git, в `settings.py`, в логах | Переменные окружения / Vault, `.env` в `.gitignore`, маскирование в логах |
 | Ошибки | `DEBUG=True` на проде, stacktrace в ответе | `DEBUG=False`, единый `ErrorOut`, детали только в логах |
@@ -48,3 +51,10 @@
 - На каждую входную схему писать тест «лишнее поле даёт 422», если используется `extra="forbid"`.
 - Проверять ручки с JWT: без токена, с токеном другого `aud`, с протухшим токеном.
 - Руками: Burp Suite или Caido, либо `curl`, меняя `id`, тело и заголовки.
+
+## Источники
+
+- [OWASP API Security Top 10 — 2023](https://owasp.org/API-Security/editions/2023/en/0x11-t10/)
+- [OWASP Cheat Sheet Series](https://cheatsheetseries.owasp.org/)
+- [Django Ninja — CSRF](https://django-ninja.dev/guide/csrf/)
+- [pip-audit](https://github.com/pypa/pip-audit)
