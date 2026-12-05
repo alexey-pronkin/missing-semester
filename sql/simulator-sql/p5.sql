@@ -70,6 +70,7 @@ WHERE
 -- Задание:
 
 -- Выведите информацию о товарах в таблице products, цена на которые превышает среднюю цену всех товаров на 20 рублей и более. 
+-- Примечание: «20 рублей и более» строго означает >=; с > теряется товар, цена которого ровно на 20 больше средней.
 -- Результат отсортируйте по убыванию id товара.
 
 -- Поля в результирующей таблице: product_id, name, price
@@ -166,22 +167,27 @@ LIMIT
 
 -- Поля в результирующей таблице: user_id, orders_count, orders_avg, orders_diff
 
-WITH orders_count_table AS (SELECT user_id, COUNT(DISTINCT order_id) as orders_count
-FROM user_actions
-GROUP BY user_id)
--- SELECT user_id , (SELECT ROUND(AVG(orders_count), 2) as orders_avg, (orders_count-ROUND(AVG(orders_count), 2)) as orders_diff FROM orders_count_table)
--- FROM  user_actions
--- ORDER BY user_id
--- LIMIT 1000
+-- Первая попытка не работала: подзапрос в SELECT должен возвращать одно значение (один столбец),
+-- а я пытался вернуть из него сразу orders_avg и orders_diff. Рабочее решение: CTE и два скалярных подзапроса.
+-- Проверено на маленьких данных: sql/examples/sql_checks/test_cte.py::test_cte_avg_and_diff.
 
-
--- WITH c_orders AS (SELECT
---       COUNT(DISTINCT order_id) as number_orders,
---       user_id
---     FROM
---       user_actions
---     GROUP BY
---       user_id)
--- SELECT
---   ROUND(AVG(number_orders), 2) as orders_avg
--- FROM c_orders
+WITH orders_count_table AS (
+  SELECT
+    user_id,
+    COUNT(DISTINCT order_id) AS orders_count
+  FROM
+    user_actions
+  GROUP BY
+    user_id
+)
+SELECT
+  user_id,
+  orders_count,
+  (SELECT ROUND(AVG(orders_count), 2) FROM orders_count_table) AS orders_avg,
+  orders_count - (SELECT ROUND(AVG(orders_count), 2) FROM orders_count_table) AS orders_diff
+FROM
+  orders_count_table
+ORDER BY
+  user_id
+LIMIT
+  1000
