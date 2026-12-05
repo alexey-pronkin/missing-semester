@@ -4,6 +4,7 @@ type: tool
 tags: [observability, tracing, langfuse]
 sources:
   - https://langfuse.com/docs
+  - https://github.com/langfuse/langfuse
 updated: 2026-12-05
 ---
 
@@ -24,7 +25,7 @@ updated: 2026-12-05
 
 | Инструмент | Комментарий |
 |---|---|
-| Langfuse | open source, self-host, трейсы + промпты + датасеты + оценки |
+| Langfuse | open source (MIT, кроме папок `ee`), self-host (Docker Compose, Helm); трейсы, управление промптами, датасеты и эксперименты, оценки (LLM-as-a-judge, ручная разметка, фидбек пользователей). Построен на OpenTelemetry: принимает трейсы от любого OTel-инструментированного приложения |
 | OpenTelemetry (GenAI semantic conventions) | стандарт; можно слать в любой бэкенд |
 | LangSmith, Phoenix (Arize) и др. | альтернативы |
 

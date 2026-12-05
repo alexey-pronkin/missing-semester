@@ -4,6 +4,7 @@ type: technique
 tags: [retrieval, bm25, rrf, embeddings]
 sources:
   - https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf
+  - https://lucene.apache.org/core/10_0_0/core/org/apache/lucene/search/similarities/BM25Similarity.html
 updated: 2026-12-05
 ---
 
@@ -23,6 +24,11 @@ score(D, Q) = Σ_q IDF(q) · f(q,D)·(k1+1) / ( f(q,D) + k1·(1 − b + b·|D|/a
 k1 ≈ 1.2–2.0,  b ≈ 0.75
 ```
 
+В Lucene (а значит, в Elasticsearch и OpenSearch) по умолчанию `k1 = 1.2`, `b = 0.75`. Lucene ведёт формулу
+от статьи Робертсона и соавторов «Okapi at TREC-3» (1994). `k1` задаёт, как быстро насыщается вклад частоты
+термина, `b ∈ [0, 1]` — насколько сильно нормировать по длине документа (`b = 0` — не нормировать).
+Значения по умолчанию — не оптимум для любого корпуса: на своих данных их стоит подобрать.
+
 Силён на тикерах, кодах, названиях статей отчётности («Net income», «EBITDA»), числах.
 
 ## Dense
@@ -34,6 +40,11 @@ k1 ≈ 1.2–2.0,  b ≈ 0.75
 ```text
 RRF(d) = Σ_i 1 / (k + rank_i(d)),   k = 60, rank с 1
 ```
+
+Метод предложен в статье Cormack, Clarke, Büttcher, [Reciprocal Rank Fusion outperforms Condorcet and
+individual Rank Learning Methods](https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf) (SIGIR 2009).
+`k = 60` авторы зафиксировали в пилотном эксперименте: значение оказалось близким к оптимальному,
+а сам выбор k не критичен. На данных TREC RRF обошёл и Condorcet Fuse, и отдельные learning-to-rank методы.
 
 - Работает с **рангами**, а не со скорами — не нужно нормировать несравнимые BM25 и косинус.
 - k сглаживает: разница между 1-м и 2-м местом не огромная.

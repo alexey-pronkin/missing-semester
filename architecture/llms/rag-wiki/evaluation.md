@@ -5,6 +5,7 @@ tags: [evaluation, metrics]
 sources:
   - ../metrics.md
   - https://github.com/explodinggradients/ragas
+  - https://docs.ragas.io/en/stable/concepts/metrics/available_metrics/
 updated: 2026-12-05
 ---
 
@@ -32,8 +33,10 @@ updated: 2026-12-05
 | Context precision / recall | контекст релевантен / покрывает эталонный ответ |
 | Citation accuracy | цитата реально есть на указанной странице (проверяется кодом!) |
 
-RAGAS-подобные фреймворки считают часть метрик через LLM-as-judge — судью тоже нужно проверять на
-размеченной выборке.
+В RAGAS эти метрики называются Context Precision, Context Recall, Context Entities Recall,
+Noise Sensitivity, Response Relevancy (бывшая Answer Relevancy) и Faithfulness; есть и мультимодальные
+версии (Multimodal Faithfulness, Multimodal Relevance). Названия сверял по документации RAGAS (stable, 2026-12-05).
+Часть метрик считается через LLM-as-judge, поэтому судью тоже нужно проверять на размеченной выборке.
 
 ## Для извлечения фактов (наш пример)
 

@@ -24,7 +24,7 @@
 | [[hybrid-search]] | technique | BM25 + dense + RRF |
 | [[reranking]] | technique | cross-encoders, late interaction, LLM-rerank |
 | [[vectorless-rag-pageindex]] | technique | дерево документа, LLM-навигация |
-| [[graphrag]] | technique | граф сущностей, стоимость |
+| [[graphrag]] | technique | граф сущностей, local / global search, стоимость |
 | [[hybrid-hierarchical-rag]] | technique | всё вместе по слоям |
 | [[comparison-retrieval-approaches]] | comparison | Hybrid vs PageIndex vs GraphRAG |
 
@@ -32,7 +32,7 @@
 
 | Страница | Тип | О чём |
 |---|---|---|
-| [[schema-guided-reasoning]] | technique | SGR: схема для шагов рассуждения |
+| [[schema-guided-reasoning]] | technique | SGR: схема для шагов рассуждения, паттерны Cascade / Routing / Cycle |
 
 ## Качество и эксплуатация
 
@@ -46,7 +46,7 @@
 | Страница | Тип | О чём |
 |---|---|---|
 | [[case-financial-rag-trading-bot]] | case | факты из филингов для бота, point-in-time, XBRL |
-| [[case-r77-financial-reports]] | case | ⚠️ стек Docling + PageIndex + SGR по анонсу |
+| [[case-r77-financial-reports]] | case | стек Docling + PageIndex + SGR + Langfuse по анонсу вебинара R77 AI |
 
 ## Код
 

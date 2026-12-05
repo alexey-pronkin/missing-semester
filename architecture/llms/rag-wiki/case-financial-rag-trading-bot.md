@@ -5,6 +5,9 @@ tags: [case, finance, trading, xbrl, point-in-time]
 sources:
   - https://www.sec.gov/search-filings/edgar-application-programming-interfaces
   - https://www.sec.gov/structureddata/osd-inline-xbrl.html
+  - https://www.sec.gov/developer
+  - https://www.sec.gov/corpfin/operating-company-inline-xbrl-filing-tagged-dataoperating-company-inline-xbrl-filing
+  - https://www.sec.gov/fast-answers/answers-form10khtm.html
 updated: 2026-12-05
 ---
 
@@ -24,7 +27,44 @@ LLM ищет и извлекает, Python проверяет и считает,
 | Earnings call transcripts | текст | прогнозы менеджмента, тон, ответы на вопросы |
 | Годовые отчёты по МСФО, презентации | PDF | таблицы, сегменты (часто без XBRL) |
 
-> SEC требует в запросах к EDGAR осмысленный `User-Agent` и соблюдение лимита частоты запросов.
+> SEC требует в запросах к EDGAR осмысленный `User-Agent` (название и контактный email) и не больше
+> 10 запросов в секунду на пользователя; при превышении IP могут заблокировать. Ключ API не нужен.
+
+### API data.sec.gov
+
+| Эндпоинт | Что отдаёт |
+|---|---|
+| `data.sec.gov/submissions/CIK##########.json` | история филингов: `accessionNumber`, `form`, `filingDate`, `reportDate`, **`acceptanceDateTime`**, `isInlineXBRL` |
+| `data.sec.gov/api/xbrl/companyfacts/CIK##########.json` | все XBRL-факты компании, по тегам (`us-gaap`, `dei`) и единицам |
+| `data.sec.gov/api/xbrl/companyconcept/CIK##########/us-gaap/<Tag>.json` | один тег одной компании |
+| `data.sec.gov/api/xbrl/frames/us-gaap/<Tag>/USD/CY2019Q1I.json` | срез по всем компаниям: один, последний поданный факт на компанию за календарный период (`CY####`, `CY####Q#`, `I` — на дату) |
+
+CIK — 10 цифр с ведущими нулями. JSON обновляются в течение дня по мере публикации филингов
+(задержка XBRL API обычно меньше минуты), архивы `companyfacts.zip` и `submissions.zip` пересобираются
+каждую ночь.
+
+Факт в companyfacts выглядит так (Apple, тег `RevenueFromContractWithCustomerExcludingAssessedTax`,
+проверено запросом 2026-12-05):
+
+```json
+{"start": "2025-09-28", "end": "2026-09-26", "val": 478834000000,
+ "accn": "0000320193-26-000026", "fy": 2026, "fp": "FY", "form": "10-K",
+ "filed": "2026-11-03", "frame": "CY2026"}
+```
+
+> **Ловушка.** `fy`/`fp` — это год и период **филинга**, а не самого факта: сравнительные цифры прошлого года
+> в 10-K приходят с `fy` текущего. Период факта — по `start`/`end`. А `filed` — только дата без времени;
+> для point-in-time брать `acceptanceDateTime` из submissions по `accn`.
+
+`val` уже в единицах (`USD`, `shares`, `USD/shares`), без «in thousands»: проблемы масштаба в XBRL нет.
+
+### Inline XBRL
+
+SEC приняла требование Inline XBRL 28 июня 2018 года (Release 33-10514) с поэтапным вводом:
+large accelerated filers по US GAAP — за отчётные периоды, заканчивающиеся 15 июня 2019 года и позже,
+accelerated filers — с 15 июня 2020 года, остальные — с 15 июня 2021 года. Inline XBRL обязателен
+для финансовой отчётности и титульной страницы в 10-K и 10-Q, для титульной страницы 8-K,
+у иностранных эмитентов — в 20-F и 40-F. До этого XBRL шёл отдельным файлом рядом с HTML.
 
 ### XBRL вместо парсинга PDF
 
@@ -52,7 +92,9 @@ RAG по тексту нужен для того, чего нет в XBRL: пр�
 Главная ловушка бэктеста: использовать данные, которых в момент решения ещё не было.
 
 - У каждого документа и факта хранить **`available_at`** — момент публикации (для EDGAR — время acceptance),
-  а не конец отчётного периода. Отчёт за Q4 2025 появляется в феврале–марте 2026.
+  а не конец отчётного периода. Сроки подачи после конца периода: 10-K — 60 дней у large accelerated filers,
+  75 у accelerated, 90 у остальных; 10-Q — 40, 40 и 45 дней. Поэтому годовой отчёт за 2025 календарный год
+  появляется в феврале–марте 2026, а иногда и позже.
 - Любой поиск — с фильтром `available_at <= t`, в том числе в векторном индексе.
 - **Пересчёты (restatements)** и 10-K/A: хранить все версии факта; на момент t брать последнюю известную на t.
 - Эмбеддинги и summary не должны «протекать» будущим: summary узла, сгенерированный по более позднему документу,
